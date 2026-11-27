@@ -533,11 +533,11 @@ function step(dt){sim.t+=dt;for(const l of LIGNES)stepLine(l,dt);for(const st of
 /* ============ FROID : chambres froides Gen32 (MQTT en direct, sinon démo) ============
    Emplacements des chambres sur le plan : correspondance provisoire, à confirmer sur site. */
 const FROIDS=[
- {id:'q',nom:'Chambre froide quai',court:'CF QUAI',piece:'Quai matière première',sat:1,s1:1,s2:2,r:[e(845,0)[0],e(1240,0)[0],685,918],def:{max:15}},
  {id:'mp',nom:'Chambre froide matière première',court:'CF MP',piece:'Frigo matière première',sat:2,s1:4,s2:5,r:[e(843,0)[0],e(1040,0)[0],300,685],def:{max:8}},
  {id:'pf',nom:'Chambre froide produit fini',court:'CF PF',piece:'Frigo semi-fini',sat:3,s1:7,s2:8,r:[e(315,0)[0],e(843,0)[0],305,430],def:{max:8}},
  {id:'n1',nom:'Chambre négative 1',court:'CF 1 −',piece:'Congélateur nord',sat:4,s1:10,s2:11,r:[e(1040,0)[0],e(1240,0)[0],298,425],def:{max:-15}},
- {id:'n2',nom:'Chambre négative 2',court:'CF 2 −',piece:'Congélateur sud',sat:5,sats:[5,6],s1:13,s2:16,l1:'satellite 5 · régulation',l2:'SAT. 6 · RÉGULATION',r:[e(1040,0)[0],e(1240,0)[0],425,685],def:{max:-15}}];
+ {id:'n2',nom:'Chambre négative 2',court:'CF 2 −',piece:'Congélateur 2',sat:5,s1:13,s2:14,r:[e(1040,0)[0],e(1240,0)[0],425,555],def:{max:-15}},
+ {id:'n3',nom:'Chambre négative 3',court:'CF 3 −',piece:'Congélateur 3',sat:6,s1:16,s2:17,r:[e(1040,0)[0],e(1240,0)[0],555,685],def:{max:-15}}];
 const FR_ST={ok:{t:'Normal',c:'--st-tech',hex:0x5f9fd6},alm:{t:'Alarme',c:'--st-fault',hex:0xc22b1c},hs:{t:'Sonde HS',c:'--st-warn',hex:0xa86a00},old:{t:'Donnée figée',c:'--ink-3',hex:0x8a949a}};
 const frLS=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}};
 const frSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
@@ -722,7 +722,7 @@ FR.hud2=()=>{const L=$('frList');if(!L)return;const bk=Math.floor(Date.now()/300
   if(FR.sel)FR.synUpd();if(FR.db)FR.bigDraw()};
 
 /* ---- froid v3 : vrais noms, courbe filtrable (1 h à 1 an), réglages ---- */
-{const NOMS={q:['Quai matière première','QUAI MP','CF QUAI'],mp:['Frigo matière première','FRIGO MP','CF MP'],pf:['Frigo semi-fini','FRIGO SEMI-FINI','CF PF'],n1:['Congélateur 1','CONGÉLATEUR 1','CF 1 −'],n2:['Congélateur 2','CONGÉLATEUR 2','CF 2 −']};
+{const NOMS={q:['Quai matière première','QUAI MP','CF QUAI'],mp:['Frigo matière première','FRIGO MP','CF MP'],pf:['Frigo semi-fini','FRIGO SEMI-FINI','CF PF'],n1:['Congélateur 1','CONGÉLATEUR 1','CF 1 −'],n2:['Congélateur 2','CONGÉLATEUR 2','CF 2 − #5'],n3:['Congélateur 3','CONGÉLATEUR 3','CF 2 − #6']};
  for(const f of FROIDS){const n=NOMS[f.id];if(n){f.nom=n[0];f.court=n[1];f.g32=n[2];f.piece='Gen32 : '+n[2]}}}
 /* configuration Gen32 relevée dans Tables\TableMots.Par / .TXT */
 const FR_CFG={1:['CF QUAI #1',1,2,1,'2 et 12',1],2:['S2 CF QUAI #1',1,4,0,'',0],4:['CF MP #2',2,2,1,'15 et 25',1],5:['S2 CF MP #2',2,4,0,'',1],7:['CF PF F#3',3,2,1,'28 et 38',1],8:['S2 CF PF F#3',3,4,0,'',1],
@@ -855,7 +855,7 @@ const ROOMS=[
  ['EMBOUTEILLAGE TO',w(785,0)[0],e(315,0)[0],318,788,0xdde4e4],['EMBOUTEILLAGE GL ET PL',w(785,0)[0],e(315,0)[0],788,1325,0xdde4e4],
  ['FRIGO SEMI-FINI',e(315,0)[0],e(843,0)[0],305,430,0xbfd3e0],['ATELIER ASSEMBLAGE',e(315,0)[0],e(520,0)[0],430,1115,0xdde4e4],['LOCAL SUCRERIE',e(520,0)[0],e(733,0)[0],430,688,0xd7dcdc],['LOCAL STOCKAGE',e(733,0)[0],e(843,0)[0],430,688,0xd7dcdc,2],
  ['ATELIER BERTOCCHI',e(520,0)[0],e(845,0)[0],688,1118,0xd5e0da],['ATELIER BUCHER',e(315,0)[0],e(523,0)[0],1118,1325,0xd5e0da],['ATELIER BUCHER',e(523,0)[0],e(848,0)[0],1118,1328,0xd5e0da],
- ['FRIGO MATIÈRE PREMIÈRE',e(843,0)[0],e(1040,0)[0],300,685,0xbfd3e0],['CONGÉLATEUR',e(1040,0)[0],e(1240,0)[0],298,425,0xaecde4,2],['CONGÉLATEUR',e(1040,0)[0],e(1240,0)[0],425,685,0xaecde4],['QUAI MATIÈRE PREMIÈRE',e(845,0)[0],e(1240,0)[0],685,918,0xc3cdd0],
+ ['FRIGO MATIÈRE PREMIÈRE',e(843,0)[0],e(1040,0)[0],300,685,0xbfd3e0],['CONGÉLATEUR',e(1040,0)[0],e(1240,0)[0],298,425,0xaecde4,2],['CONGÉLATEUR 2',e(1040,0)[0],e(1240,0)[0],425,555,0xaecde4,2],['CONGÉLATEUR 3',e(1040,0)[0],e(1240,0)[0],555,685,0xaecde4,2],['QUAI MATIÈRE PREMIÈRE',e(845,0)[0],e(1240,0)[0],685,918,0xc3cdd0],
  ['SAS HYGIÈNE',w(785,0)[0],w(1135,0)[0],1325,1400,0xe6e0d6,2],['ACCUEIL',w(785,0)[0],w(980,0)[0],1400,1478,0xe6e0d6,2],['WC',w(980,0)[0],w(1135,0)[0],1400,1478,0xe6e0d6,2],['BUREAU COMMERCIAL',w(785,0)[0],w(1135,0)[0],1478,1545,0xe6e0d6,2],['SALLE RÉUNION',w(785,0)[0],w(900,0)[0],1545,1620,0xe6e0d6,2],['BUREAU COMPTABLE',w(900,0)[0],w(1135,0)[0],1545,1620,0xe6e0d6,2],
  ['LABORATOIRE QUALITÉ',w(1135,0)[0],e(312,0)[0],1325,1438,0xe6e0d6,2],['BUREAU DIRECTION',w(1135,0)[0],e(312,0)[0],1438,1510,0xe6e0d6,2],['BUREAU ENCADRANTS',w(1135,0)[0],e(312,0)[0],1510,1620,0xe6e0d6,2],
 ];
