@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Usine Bissardon 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +76,45 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
 .ev .m{grid-column:1/-1}.ev .st{font-weight:600;font-size:12.5px;text-align:right;color:var(--st)}
 .note{font-size:13px;color:var(--ink-2)}
 #err{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+.frsrc{font-family:var(--mono);font-size:11px;font-weight:500;border:1px solid currentColor;padding:0 5px;border-radius:2px;margin-left:8px;letter-spacing:0;vertical-align:1px}
+.frsrc.live{color:var(--st-run)}.frsrc.demo{color:var(--st-warn)}
+#frList{gap:2px;padding:6px}
+.frrow{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:0;border-left:4px solid transparent;background:transparent;padding:4px 6px;min-height:40px;width:100%}
+.frrow:hover{background:#f1f3f4}.frrow[aria-pressed="true"]{background:var(--panel-2);border-left-color:var(--ink);color:var(--ink)}
+.frrow.alm{border-left-color:var(--st-fault)}
+.frn{display:grid;font-weight:600;font-size:15px;line-height:1.15}.frn small{font-weight:400;font-size:12px;color:var(--ink-3)}
+.frv{font-family:var(--mono);font-size:17px;font-weight:500;color:var(--st);white-space:nowrap;font-variant-numeric:tabular-nums}
+.frfoot{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+.frbtns{display:flex;gap:6px;flex-wrap:wrap}.frbtns button{flex:1;font-size:13px;min-height:32px}
+.kv b.frbig{font-size:24px;line-height:1.1}
+.frch{width:100%;height:150px;display:block;background:#eef1f2;border:1px solid var(--line)}
+.frs{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}.frs label{display:grid;font-size:12px;color:var(--ink-3);gap:2px}
+.frs input{font:inherit;font-family:var(--mono);font-size:16px;width:100%;min-height:32px;border:1px solid var(--line);background:#fff;padding:3px 6px;border-radius:2px}
+#frBig{position:absolute;inset:10px;background:var(--panel);border:1px solid var(--line);display:grid;grid-template-rows:auto 1fr;z-index:3;padding:10px 12px;gap:6px}
+#frBig svg{width:100%;height:100%;min-height:220px;background:#eef1f2;border:1px solid var(--line)}
+#frDlg{border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:min(460px,94vw);padding:16px}
+#frDlg label{display:grid;gap:2px;font-size:13px;color:var(--ink-2);margin-bottom:8px}#frDlg input{font:inherit;font-size:16px;padding:5px 8px;border:1px solid var(--line);border-radius:2px;min-height:36px}
+.frrow{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:6px 6px 7px!important}
+.frgb{position:relative;height:7px;background:#d0d6da;border-radius:4px;align-self:center}
+.frgb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--st);transition:width .6s}
+.frgb b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#c22b1c}
+.frsp{width:84px;height:22px;display:block}.frsp path{fill:none;stroke:var(--st);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.frrow .frv{font-size:19px}
+.frg{display:block;width:100%;max-width:260px;margin:2px auto 0}
+.app.nosel{grid-template-columns:318px minmax(0,1fr) 0}.app.nosel #right{display:none}
+.app.full.nosel{grid-template-columns:0 minmax(0,1fr) 0}
+@media (prefers-reduced-motion:reduce){.frgb i{transition:none}}
+#frBig{display:flex!important;flex-direction:column}#frBig[hidden]{display:none!important}
+.frbh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.frbh .t{flex:1;min-width:0}
+.frper{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.frper select{font:inherit;font-size:15px;min-height:32px;border:1px solid var(--line);background:#fff;padding:3px 8px;border-radius:2px;color:var(--ink)}
+#frBigStat{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);min-height:16px}
+#frBigS{flex:1 1 auto;height:auto!important;min-height:220px}
+#frReg{flex:1 1 auto;overflow:auto;min-height:0}
+.frreg{display:grid;gap:16px;max-width:900px;padding:4px 2px}
+.frreg section{display:grid;gap:6px}.frreg h3{margin:0;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}.frreg h3 small{text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-3);margin-left:6px}
+.frtab{border-collapse:collapse;width:100%;font-size:13.5px;background:#eef1f2}.frtab th,.frtab td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}.frtab td{font-family:var(--mono);font-size:13px}.frtab thead th{font-size:12px;color:var(--ink-3)}.frtab tbody th{font-weight:600;width:34%}
+.frreg .frs{max-width:440px}
 @media (max-width:980px){
   html,body{height:auto;overflow:auto}
   .app{height:auto;display:flex;flex-direction:column}
@@ -86,10 +126,10 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
-<div class="app">
+<div class="app nosel">
   <header>
     <h1>Usine Bissardon</h1>
-    <span class="sim" title="Cadences, compteurs et pannes sont générés par le navigateur. Aucune donnée de l'usine n'est lue.">SIMULATION · données fictives</span>
+    <span class="sim" title="Cadences, compteurs et pannes sont générés par le navigateur. Aucune donnée de l'usine n'est lue.">PRODUCTION SIMULÉE · données fictives</span>
     <span class="clock" title="Implantation relevée sur le plan du site, échelle estimée">Plan PRO.65 v.D · Saint-Paul-en-Jarez</span>
     <span class="clock" id="clock"></span>
     <span class="spacer"></span>
@@ -110,18 +150,21 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
       <span><i style="background:var(--st-tech)"></i>Intervention</span>
     </div>
     <p class="note" style="margin:2px">Bande d'état : 10 dernières minutes, une case par tranche de 15 s. TRS = disponibilité × performance × qualité depuis le début du poste.</p>
+    <div class="sect">Froid · températures<span class="frsrc demo" id="frSrc">DÉMO</span></div>
+    <div class="card" id="frList"></div>
   </aside>
 
   <main class="stage" id="stage">
     <canvas id="gl" role="img" aria-label="Vue 3D du site de Saint-Paul-en-Jarez : quai et frigos, ateliers fruits, assemblage, embouteillage, emballage et expédition"></canvas>
     <div class="hint">Glisser : tourner · Molette : zoom · Clic droit : déplacer · Clic sur une ligne : détail</div>
     <div class="tip" id="tip" hidden></div>
+    <div id="frBig" hidden><div class="frbh"><span class="t" id="frBigT"></span><label class="frper" id="frPerL">Période <select id="frPer"><option value="1h">1 heure</option><option value="24h">24 heures</option><option value="7j">1 semaine</option><option value="31j">1 mois</option><option value="365j">1 an</option></select></label><button id="frBigX">Fermer</button></div><div id="frBigStat"></div><svg id="frBigS" role="img" aria-label="Courbe des températures"></svg><div id="frReg" hidden></div></div>
     <div class="views" id="views" role="group" aria-label="Vues caméra"></div>
     <button id="fullBtn" type="button" aria-pressed="false" aria-label="Masquer les panneaux" title="Masquer les panneaux"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path id="fullIco" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
   </main>
 
   <aside id="right" aria-label="Détail machine et journal">
-    <div class="sect">Machine sélectionnée</div>
+    <div class="sect">Sélection</div>
     <div class="card" id="detail"></div>
     <div class="sect" id="synT">Synoptique</div>
     <div class="card"><div class="syn" id="syn"></div></div>
@@ -130,9 +173,21 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
   </aside>
 </div>
 
+<dialog id="frDlg" aria-labelledby="frDlgT"><form id="frForm">
+  <h2 id="frDlgT" style="margin:0 0 10px;font-size:19px">Liaison Gen32 (broker MQTT)</h2>
+  <label>Adresse du cluster EMQX<input id="frHote" placeholder="xxxx.s1.eu.emqxsl.com" required autocomplete="off"></label>
+  <label>Port WebSocket sécurisé<input id="frPort" type="number" value="8084"></label>
+  <label>Utilisateur (lecture)<input id="frUser" autocomplete="off"></label>
+  <label>Mot de passe<input id="frMdp" type="password" autocomplete="off"></label>
+  <label>Topic<input id="frTopic" value="bissardon/gen32/etat"></label>
+  <p class="note">Enregistré dans ce navigateur uniquement. Dans la vue Claude, la liaison directe est bloquée par sécurité : utilisez le fichier « Version directe ».</p>
+  <div class="frbtns"><button type="submit">Se connecter</button><button type="button" id="frAnnul">Annuler</button><button type="button" id="frRaz">Revenir en démo</button></div>
+</form></dialog>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script>
 "use strict";
+const PAGE_SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 /* ============ IMPLANTATION : plan PRO.65 version D, site de Saint-Paul-en-Jarez ============
    Coordonnées relevées sur le plan (pixels), converties en mètres avec S (échelle ESTIMÉE).
    Équipements confirmés terrain : dépalettiseur électrique à tête de prise de couche + table d'accumulation,
@@ -474,6 +529,297 @@ function step(dt){sim.t+=dt;for(const l of LIGNES)stepLine(l,dt);for(const st of
   const ago=x=>new Date(Date.now()-x*60000);sim.di=3;
   sim.log=[{id:'DI-0003',m:LIGNES[2].m.rem,cause:CAUSES.rem,t0:ago(9),st:'clôturée'},{id:'DI-0002',m:shared.GP,cause:CAUSES.tun,t0:ago(38),st:'clôturée'},{id:'DI-0001',m:LIGNES[1].m.pal,cause:CAUSES.pal,t0:ago(71),st:'clôturée'}];
 })();
+
+/* ============ FROID : chambres froides Gen32 (MQTT en direct, sinon démo) ============
+   Emplacements des chambres sur le plan : correspondance provisoire, à confirmer sur site. */
+const FROIDS=[
+ {id:'q',nom:'Chambre froide quai',court:'CF QUAI',piece:'Quai matière première',sat:1,s1:1,s2:2,r:[e(845,0)[0],e(1240,0)[0],685,918],def:{max:15}},
+ {id:'mp',nom:'Chambre froide matière première',court:'CF MP',piece:'Frigo matière première',sat:2,s1:4,s2:5,r:[e(843,0)[0],e(1040,0)[0],300,685],def:{max:8}},
+ {id:'pf',nom:'Chambre froide produit fini',court:'CF PF',piece:'Frigo semi-fini',sat:3,s1:7,s2:8,r:[e(315,0)[0],e(843,0)[0],305,430],def:{max:8}},
+ {id:'n1',nom:'Chambre négative 1',court:'CF 1 −',piece:'Congélateur nord',sat:4,s1:10,s2:11,r:[e(1040,0)[0],e(1240,0)[0],298,425],def:{max:-15}},
+ {id:'n2',nom:'Chambre négative 2',court:'CF 2 −',piece:'Congélateur sud',sat:5,sats:[5,6],s1:13,s2:16,l1:'satellite 5 · régulation',l2:'SAT. 6 · RÉGULATION',r:[e(1040,0)[0],e(1240,0)[0],425,685],def:{max:-15}}];
+const FR_ST={ok:{t:'Normal',c:'--st-tech',hex:0x5f9fd6},alm:{t:'Alarme',c:'--st-fault',hex:0xc22b1c},hs:{t:'Sonde HS',c:'--st-warn',hex:0xa86a00},old:{t:'Donnée figée',c:'--ink-3',hex:0x8a949a}};
+const frLS=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}};
+const frSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+const FR={sel:null,mode:'demo',etat:'Démo',pick:[],dirty:true,db:false,alarmes:[],h:{},v:{},cli:null,dl:null,seuils:frLS('bis_fr_seuils',{})||{},cfg:frLS('bis_fr_cfg',null)};
+const frSeuil=f=>Object.assign({},f.def,FR.seuils[f.id]||{});
+const frHS=v=>v===undefined||v===null||!isFinite(v)||v>=999||v<=-200;
+const frFmt=v=>frHS(v)?'HS':(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C';
+const frOn=v=>v!==null&&v!==undefined&&v!=='';
+function frEtat(f){const s=frSeuil(f),x=FR.v[f.s1];if(!x)return'old';if(frHS(x.v))return'hs';if(FR.mode==='live'&&Date.now()-x.t>6*60000)return'old';
+  if((frOn(s.max)&&x.v>s.max)||(frOn(s.min)&&x.v<s.min)||FR.alarmes.some(a=>frSats(f).includes(a.sat)))return'alm';return'ok'}
+/* démo : valeurs simulées autour des relevés réels de novembre (moyennes, sondes S2 HS, dégivrages des négatives) */
+const FR_DEMO={1:[12.5,2.2,'q'],4:[4.3,1.1],5:'hs',7:[6.1,.9],8:'hs',10:[-11.2,.7,'n'],11:'hs',13:[-19.3,.8,'n'],14:[-19.4,1.0,'n'],16:[-19.1,.8,'n'],17:[-17.0,1.2,'n']};
+function frDemoVal(n,t){const d=FR_DEMO[n];if(d==='hs')return -204.8;const[b,a,k]=d,m=t/60000,h=new Date(t).getHours();
+  let v=b+a*.7*Math.sin(m/47+n)+a*.3*Math.sin(m/7.3+n*2);
+  if(k==='n'){const c=(m+n*37)%360;if(c<25)v+=9*Math.sin(Math.PI*c/25)}
+  if(k==='q'&&h>=7&&h<18)v+=3.5;
+  return Math.round(v*10)/10}
+function frDemo(){const now=Date.now(),t0=now-86400000;FR.h={};FR.v={};
+  for(const n in FR_DEMO){const a=[];for(let t=t0;t<=now;t+=300000)a.push([t,frDemoVal(+n,t)]);FR.h[n]=a;FR.v[n]={v:frDemoVal(+n,now),t:now}}
+  FR.alarmes=[];FR.dirty=FR.db=true}
+function frDemoTick(){if(FR.mode!=='demo')return;const now=Date.now();
+  for(const n in FR_DEMO){const v=frDemoVal(+n,now),h=FR.h[n];FR.v[n]={v,t:now};if(!h.length||now-h[h.length-1][0]>=300000){h.push([now,v]);while(h[0][0]<now-86400000)h.shift()}}
+  FR.dirty=FR.db=true}
+/* liaison MQTT (programme gen32_mqtt.py sur le PC superviseur) */
+const frT=s=>new Date(String(s).replace(' ','T')).getTime();
+function frLiveMode(){if(FR.mode!=='live'){FR.mode='live';FR.h={};FR.v={};FR.alarmes=[]}}
+function frHisto(d){frLiveMode();const t0=frT(d.t0),p=(+d.pas_min||5)*60000;if(!isFinite(t0))return;
+  for(const n in d.v){if(!Array.isArray(d.v[n]))continue;const a=[];d.v[n].forEach((v,i)=>{if(v!==null&&isFinite(+v))a.push([t0+i*p,+v])});
+    const last=a.length?a[a.length-1][0]:0;FR.h[n]=a.concat((FR.h[n]||[]).filter(x=>x[0]>last))}
+  if(d.fin&&d.fin.v){const t1=frT(d.fin.t0),p1=(+d.fin.pas_min||1)*60000;if(isFinite(t1))for(const n in d.fin.v){if(!Array.isArray(d.fin.v[n]))continue;const m=new Map((FR.h[n]||[]).map(x=>[x[0],x[1]]));d.fin.v[n].forEach((v,i)=>{if(v!==null&&isFinite(+v))m.set(t1+i*p1,+v)});FR.h[n]=[...m.entries()].sort((a,b)=>a[0]-b[0])}}
+  FR.dirty=FR.db=true}
+function frLive(d){frLiveMode();FR.etat='Direct Gen32 · mis à jour à '+String(d.ts||'').slice(11,16);
+  for(const n in d.points){const p=d.points[n]||{},t=frT(p.t),v=+p.v;if(!isFinite(t)||!isFinite(v))continue;FR.v[n]={v,t};
+    const h=FR.h[n]||(FR.h[n]=[]);if(!h.length||t>h[h.length-1][0])h.push([t,v]);while(h.length&&h[0][0]<Date.now()-90000000)h.shift()}
+  FR.alarmes=(Array.isArray(d.alarmes)?d.alarmes:[]).map(a=>({lib:String(a.lib||''),zone:String(a.zone||''),debut:String(a.debut||''),sat:parseInt(String(a.sat||'').replace(/\D+/g,''),10)||0}));
+  FR.dirty=FR.db=true}
+function frConnect(){const c=FR.cfg;if(!c||!c.hote)return;
+  if(!window.mqtt){FR.etat='Bibliothèque MQTT non chargée (accès Internet ?)';FR.dirty=true;return}
+  try{FR.cli&&FR.cli.end(true)}catch(_){}
+  FR.etat='Connexion au broker…';FR.dirty=true;let cli;
+  try{cli=mqtt.connect('wss://'+c.hote+':'+(c.port||8084)+'/mqtt',{username:c.user,password:c.mdp,reconnectPeriod:15000,connectTimeout:12000,clientId:'usine3d-'+Math.random().toString(16).slice(2,10)})}
+  catch(_){FR.etat='Connexion impossible';FR.dirty=true;return}
+  FR.cli=cli;
+  cli.on('connect',()=>{FR.etat='Connecté, en attente de Gen32…';FR.dirty=true;cli.subscribe([c.topic||'bissardon/gen32/etat',c.topicH||'bissardon/gen32/histo','bissardon/gen32/histo_long'])});
+  cli.on('error',()=>{FR.etat=FR.mode==='live'?'Erreur de liaison, nouvelle tentative…':'Connexion bloquée dans cette vue : utilisez la « Version directe »';FR.dirty=true});
+  cli.on('offline',()=>{if(FR.mode==='live'){FR.etat='Hors ligne, reconnexion…';FR.dirty=true}});
+  cli.on('message',(tp,msg)=>{let d;try{d=JSON.parse(new TextDecoder().decode(msg))}catch(_){return}
+    if(d&&d.long)frLong(d);else if(d&&d.t0&&d.v)frHisto(d);else if(d&&d.points)frLive(d)})}
+/* statistiques et courbe */
+function frStats(f,s){const now=Date.now(),p=(FR.h[f.s1]||[]).filter(x=>x[0]>=now-86400000&&!frHS(x[1]));if(!p.length)return null;
+  let mn=1e9,mx=-1e9,sum=0,out=0;p.forEach((x,i)=>{mn=Math.min(mn,x[1]);mx=Math.max(mx,x[1]);sum+=x[1];
+    if(i<p.length-1&&((frOn(s.max)&&x[1]>s.max)||(frOn(s.min)&&x[1]<s.min)))out+=Math.min(p[i+1][0]-x[0],600000)});
+  return{mn,mx,my:sum/p.length,out:Math.round(out/60000)}}
+function frDraw(svg,f,big){const W=svg.clientWidth||300,H=svg.clientHeight||150,now=Date.now(),t0=now-86400000,s=frSeuil(f);
+  const ser=[[f.s1,'#1f64a8',2.2,''],[f.s2,'#66737b',1.4,'4 3']].map(([n,c,w,da])=>({c,w,da,p:(FR.h[n]||[]).filter(x=>x[0]>=t0&&!frHS(x[1]))})).filter(z=>z.p.length>1);
+  const vs=[];ser.forEach(z=>z.p.forEach(x=>vs.push(x[1])));for(const k of['min','max'])if(frOn(s[k]))vs.push(+s[k]);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!vs.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="#66737b">Pas de mesure exploitable sur 24 h</text>`;return}
+  let lo=Math.min(...vs),hi=Math.max(...vs);const pad=Math.max(.5,(hi-lo)*.08);lo-=pad;hi+=pad;
+  const m={l:big?46:36,r:8,t:big?22:8,b:big?24:18},X=t=>m.l+(W-m.l-m.r)*(t-t0)/86400000,Y=v=>m.t+(H-m.t-m.b)*(hi-v)/(hi-lo),fs=big?12.5:10.5;
+  let o='';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#d5dade"/><text x="${m.l-4}" y="${(+y+3.5).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="#66737b">${v.toFixed(1)}</text>`}
+  const st=new Date(t0);st.setMinutes(0,0,0);const every=big&&W>520?3:6;
+  for(let t=st.getTime()+3600000;t<now;t+=3600000){const d=new Date(t);if(d.getHours()%every)continue;const x=X(t).toFixed(1);
+    o+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="#e1e5e7"/><text x="${x}" y="${H-5}" text-anchor="middle" font-size="${fs}" fill="#66737b">${String(d.getHours()).padStart(2,'0')} h</text>`}
+  for(const k of['min','max'])if(frOn(s[k])){const y=Y(+s[k]).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#c22b1c" stroke-dasharray="5 4"/><text x="${W-m.r-2}" y="${(+y-3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="#c22b1c">${k==='max'?'seuil haut':'seuil bas'} ${(+s[k]).toFixed(1)}</text>`}
+  for(const z of ser){let d='',pt=0;for(const[t,v]of z.p){d+=(d&&t-pt<=900000?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1);pt=t}
+    o+=`<path d="${d}" fill="none" stroke="${z.c}" stroke-width="${z.w}" stroke-dasharray="${z.da}" stroke-linejoin="round"/>`}
+  if(big)o+=`<text x="${m.l}" y="14" font-size="12.5" fill="#1f64a8">━ Sonde 1 (régulation)</text>`+(ser.length>1?`<text x="${m.l+170}" y="14" font-size="12.5" fill="#66737b">╍ Sonde 2</text>`:'');
+  svg.innerHTML=o}
+/* interface */
+FR.tip=f=>{const x=FR.v[f.s1];return `${f.nom} · ${x?frFmt(x.v):'—'} · ${FR_ST[frEtat(f)].t}`};
+FR.select=f=>{document.querySelector('.app').classList.remove('nosel');FR.sel=f;FR.dirty=FR.db=true;buildSyn();renderDetail();window.__placeFr&&window.__placeFr(f);FR.bigDraw()};
+FR.syn=()=>{const s=$('syn');s.innerHTML='';s.dataset.fr='1';$('synT').textContent='Synoptique · Froid';
+  for(const f of FROIDS){const b=document.createElement('button');b.dataset.f=f.id;b.innerHTML=`<span>${f.nom}</span><span class="dot"></span>`;b.setAttribute('aria-pressed',f===FR.sel);
+    b.onclick=()=>{window.__flyFr&&window.__flyFr(f);FR.select(f)};s.append(b)}FR.synUpd()};
+FR.synUpd=()=>{[...$('syn').children].forEach(b=>{const f=FROIDS.find(x=>x.id===b.dataset.f);if(!f)return;const e_=frEtat(f),x=FR.v[f.s1],d=b.querySelector('.dot');
+  d.style.setProperty('--st',`var(${FR_ST[e_].c})`);d.textContent=x?frFmt(x.v):'—'})};
+FR.render=()=>{const f=FR.sel,d=$('detail'),ae=document.activeElement;if(!FR.dirty&&d.dataset.fr===f.id)return;if(ae&&ae.tagName==='INPUT'&&d.contains(ae))return;
+  FR.dirty=false;d.dataset.fr=f.id;const e_=frEtat(f),st=FR_ST[e_],s=frSeuil(f),x1=FR.v[f.s1],x2=FR.v[f.s2],S_=frStats(f,s),al=FR.alarmes.filter(a=>a.sat===f.sat);
+  d.innerHTML=`<div class="row"><span class="t">${f.nom}</span><span class="pill" style="--st:var(${st.c})">${st.t}</span></div>
+  <div class="sub">${f.piece} (emplacement à confirmer) · satellite Gen32 n°${f.sat} · points ${f.s1} et ${f.s2}</div>
+  <div class="kv" style="grid-template-columns:1fr 1fr"><div><span>SONDE 1 · RÉGULATION</span><b class="frbig" data-x1></b></div><div><span>SONDE 2</span><b class="frbig" data-x2></b></div></div>
+  <svg class="frch" id="frCh" role="img" aria-label="Courbe des températures sur 24 heures"></svg>
+  <div class="kv k4"><div><span>MIN 24 H</span><b data-mn></b></div><div><span>MOY.</span><b data-my></b></div><div><span>MAX</span><b data-mx></b></div><div><span>HORS SEUIL</span><b data-hs></b></div></div>
+  <div class="frs"><label>Seuil bas °C<input id="frMin" type="number" step="0.5" inputmode="decimal"></label><label>Seuil haut °C<input id="frMax" type="number" step="0.5" inputmode="decimal"></label><button id="frOk">Appliquer</button></div>
+  <div class="note">Seuils de cette page (valeurs par défaut à valider), indépendants des réglages Gen32.</div>
+  <div class="sub" data-al></div><div class="note" data-last></div>
+  <button class="act" id="frBigB">Courbe 24 h plein écran</button>`;
+  const q=k=>d.querySelector(`[data-${k}]`);q('x1').textContent=x1?frFmt(x1.v):'—';q('x2').textContent=x2?frFmt(x2.v):'non tracée';
+  const n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
+  q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('hs').textContent=S_?S_.out+' min':'—';
+  q('al').textContent=al.length?al.map(a=>'Alarme Gen32 : '+a.lib+(a.debut?' (depuis '+a.debut.slice(5,16)+')':'')).join(' · '):'Aucune alarme Gen32 active sur ce satellite.';
+  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'Mode démo : valeurs simulées à partir des relevés réels de novembre.';
+  $('frMin').value=frOn(s.min)?s.min:'';$('frMax').value=frOn(s.max)?s.max:'';
+  $('frOk').onclick=()=>{const a=$('frMin').value.trim(),b=$('frMax').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=FR.db=true;FR.render();FR.bigDraw()};
+  $('frBigB').onclick=()=>{$('frBig').hidden=false;FR.db=true;FR.bigDraw()};
+  frDraw($('frCh'),f,false)};
+FR.bigDraw=()=>{const b=$('frBig');if(!b||b.hidden||!FR.sel)return;FR.db=false;$('frBigT').textContent=FR.sel.nom+' · températures sur 24 h';frDraw($('frBigS'),FR.sel,true)};
+FR.hud=()=>{const L=$('frList');if(!L)return;
+  if(!L.children.length){L.innerHTML=FROIDS.map(f=>`<button class="frrow" data-fr="${f.id}" aria-pressed="false"><span class="frn">${f.court}<small>${f.piece}</small></span><span class="frv" data-v>—</span></button>`).join('')+
+    `<div class="frfoot"><span id="frEtat" class="note"></span><div class="frbtns"><button id="frCfg">Liaison Gen32</button><button id="frDl" hidden>Version directe</button></div></div>`;
+    L.querySelectorAll('.frrow').forEach(b=>b.onclick=()=>{const f=FROIDS.find(x=>x.id===b.dataset.fr);window.__flyFr&&window.__flyFr(f);FR.select(f)});
+    $('frCfg').onclick=frOpenCfg;$('frDl').onclick=frDownload;if(FR.dl)$('frDl').hidden=false}
+  for(const f of FROIDS){const b=L.querySelector(`[data-fr="${f.id}"]`),e_=frEtat(f),x=FR.v[f.s1],v=b.querySelector('[data-v]');
+    v.textContent=x?frFmt(x.v):'—';v.style.setProperty('--st',`var(${FR_ST[e_].c})`);b.classList.toggle('alm',e_==='alm');b.setAttribute('aria-pressed',FR.sel===f);b.title=FR_ST[e_].t}
+  $('frEtat').textContent=FR.mode==='demo'?'Démo (relevés de novembre). '+(FR.cfg?FR.etat:'Liaison Gen32 non configurée.'):FR.etat;
+  const s=$('frSrc');s.textContent=FR.mode==='live'?'DIRECT':'DÉMO';s.className='frsrc '+FR.mode;
+  if(FR.sel)FR.synUpd();if(FR.db)FR.bigDraw()};
+function frOpenCfg(){const c=FR.cfg||{};$('frHote').value=c.hote||'d110219a.ala.us-east-1.emqxsl.com';$('frPort').value=c.port||8084;$('frUser').value=c.user||'lecture-web';$('frMdp').value=c.mdp||'';$('frTopic').value=c.topic||'bissardon/gen32/etat';
+  try{$('frDlg').showModal()}catch(_){$('frDlg').setAttribute('open','')}}
+function frDownload(){if(!FR.dl)return;FR.dl.save({filename:'usine_bissardon_3d_direct.html',data:PAGE_SRC})
+  .then(()=>{FR.etat='Fichier enregistré : ouvrez-le dans Chrome ou Edge, puis « Liaison Gen32 ».';FR.dirty=true})
+  .catch(er=>{FR.etat=er&&er.code==='declined'?'Enregistrement annulé.':'Enregistrement impossible dans cette vue.';FR.dirty=true})}
+$('frForm').onsubmit=ev=>{ev.preventDefault();FR.cfg={hote:$('frHote').value.trim(),port:+$('frPort').value||8084,user:$('frUser').value,mdp:$('frMdp').value,topic:$('frTopic').value.trim()||'bissardon/gen32/etat',topicH:'bissardon/gen32/histo'};
+  frSS('bis_fr_cfg',FR.cfg);$('frDlg').close();frConnect()};
+$('frAnnul').onclick=()=>$('frDlg').close();
+$('frRaz').onclick=()=>{try{FR.cli&&FR.cli.end(true)}catch(_){}FR.cli=null;FR.cfg=null;frSS('bis_fr_cfg',null);FR.mode='demo';FR.etat='Démo';frDemo();frDemoFin();frDemoLong();$('frDlg').close()};
+$('frBigX').onclick=()=>{$('frBig').hidden=true};
+/* connexion automatique : compte lecture seule. Remplacer Freegun1233. par le mot de passe de lecture-web dans la version publiée (GitHub / SharePoint). */
+const FR_AUTO={hote:'d110219a.ala.us-east-1.emqxsl.com',port:8084,user:'lecture-web',mdp:'Freegun1233.',topic:'bissardon/gen32/etat',topicH:'bissardon/gen32/histo'};
+if(FR_AUTO.mdp&&FR_AUTO.mdp!=='MDP_'+'LECTURE_WEB')FR.cfg=FR_AUTO;
+frDemo();setInterval(frDemoTick,30000);if(FR.cfg)frConnect();
+if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{FR.dl=d;const b=$('frDl');if(b&&d)b.hidden=false}).catch(()=>{});
+
+/* ---- froid v2 : affichage visuel (jauges, mini-courbes) et désélection ---- */
+const frSc=f=>f.def.max<0?[-30,0]:f.id==='q'?[-5,30]:[-5,20];
+const FR_COL={ok:'#1f64a8',alm:'#c22b1c',hs:'#a86a00',old:'#66737b'};
+const FR_GRAD={ok:['#0f2f57','#2a72bf'],alm:['#5e0f0a','#d0342a'],hs:['#4f3300','#b47300'],old:['#2c3439','#6b777e']};
+const frSats=f=>f.sats||[f.sat];
+function frSpark(f,w,h,hrs){const now=Date.now(),t0=now-hrs*3600000,p=(FR.h[f.s1]||[]).filter(x=>x[0]>=t0&&!frHS(x[1]));if(p.length<2)return'';
+  let lo=1e9,hi=-1e9;for(const x of p){lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1])}if(hi-lo<1){hi+=.5;lo-=.5}
+  return p.map((x,i)=>(i?'L':'M')+((x[0]-t0)/(now-t0)*w).toFixed(1)+','+(2+(h-4)*(hi-x[1])/(hi-lo)).toFixed(1)).join('')}
+function frGauge(f){const[a,b]=frSc(f),s=frSeuil(f),x=FR.v[f.s1],e_=frEtat(f),R=84,cx=110,cy=106,
+  ang=v=>Math.PI*(1-(clamp(v,a,b)-a)/(b-a)),P=(v,r)=>[cx+r*Math.cos(ang(v)),cy-r*Math.sin(ang(v))];
+  const arc=(v0,v1,col,w)=>{if(v1<=v0)return'';const[x0,y0]=P(v0,R),[x1,y1]=P(v1,R);return`<path d="M${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}"/>`};
+  const lo=frOn(s.min)?+s.min:a,hi=frOn(s.max)?+s.max:b;
+  let o=arc(a,b,'#d5dade',16)+arc(Math.max(a,lo),Math.min(b,hi),'#a9cbea',16);
+  if(frOn(s.max))o+=arc(Math.max(a,+s.max),b,'#efb7b1',16);if(frOn(s.min))o+=arc(a,Math.min(b,+s.min),'#efb7b1',16);
+  if(x&&!frHS(x.v)){o+=arc(a,x.v,FR_COL[e_],7);const[nx,ny]=P(x.v,R+13),[mx,my]=P(x.v,R-13);o+=`<line x1="${mx.toFixed(1)}" y1="${my.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#1d272d" stroke-width="3.5" stroke-linecap="round"/>`}
+  const lab=(v,t)=>{const[tx,ty]=P(v,R+22);return`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="middle" font-size="11" fill="#66737b">${t}</text>`};
+  o+=lab(a,a)+lab(b,b)+(frOn(s.max)&&s.max>a&&s.max<b?lab(+s.max,s.max):'');
+  o+=`<text x="${cx}" y="${cy-16}" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="29" font-weight="500" fill="${FR_COL[e_]}">${x?frFmt(x.v):'—'}</text><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11.5" fill="#47545c">${f.l1||'sonde 1 · régulation'}</text>`;
+  return`<svg class="frg" viewBox="0 -14 220 138" role="img" aria-label="Jauge de température">${o}</svg>`}
+function deselect(){FR.sel=null;document.querySelector('.app').classList.add('nosel');window.__hideSel&&window.__hideSel()}
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!document.querySelector('dialog[open]'))deselect()});
+FR.render2=()=>{const f=FR.sel,d=$('detail'),ae=document.activeElement;if(!FR.dirty&&d.dataset.fr===f.id)return;if(ae&&ae.tagName==='INPUT'&&d.contains(ae))return;
+  FR.dirty=false;d.dataset.fr=f.id;const e_=frEtat(f),st=FR_ST[e_],s=frSeuil(f),x2=FR.v[f.s2],S_=frStats(f,s),al=FR.alarmes.filter(a=>frSats(f).includes(a.sat)),sa=frSats(f);
+  d.innerHTML=`<div class="row"><span class="t">${f.nom}</span><span class="pill" style="--st:var(${st.c})">${st.t}</span></div>
+  <div class="sub">${f.piece} · ${sa.length>1?'satellites Gen32 n°'+sa.join(' et '):'satellite Gen32 n°'+f.sat} · points ${f.s1} et ${f.s2}</div>
+  ${frGauge(f)}
+  <div class="kv" style="grid-template-columns:1fr 1fr"><div><span>${f.l2||'SONDE 2'}</span><b data-x2></b></div><div><span>SEUIL HAUT</span><b data-sh></b></div></div>
+  <svg class="frch" id="frCh" role="img" aria-label="Courbe des températures sur 24 heures"></svg>
+  <div class="kv k4"><div><span>MIN 24 H</span><b data-mn></b></div><div><span>MOY.</span><b data-my></b></div><div><span>MAX</span><b data-mx></b></div><div><span>HORS SEUIL</span><b data-hs></b></div></div>
+  <div class="frs"><label>Seuil bas °C<input id="frMin" type="number" step="0.5" inputmode="decimal"></label><label>Seuil haut °C<input id="frMax" type="number" step="0.5" inputmode="decimal"></label><button id="frOk">Appliquer</button></div>
+  <div class="note">Seuils de cette page (valeurs par défaut à valider), indépendants des réglages Gen32.</div>
+  <div class="sub" data-al></div><div class="note" data-last></div>
+  <button class="act" id="frBigB">Courbe 24 h plein écran</button>`;
+  const q=k=>d.querySelector(`[data-${k}]`),x1=FR.v[f.s1],n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
+  q('x2').textContent=x2?frFmt(x2.v):'non tracée';q('sh').textContent=frOn(s.max)?frFmt(+s.max):'—';
+  q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('hs').textContent=S_?S_.out+' min':'—';
+  q('al').textContent=al.length?al.map(a=>'Alarme Gen32 : '+a.lib+(a.debut?' (depuis '+a.debut.slice(5,16)+')':'')).join(' · '):'Aucune alarme Gen32 active sur '+(sa.length>1?'ces satellites.':'ce satellite.');
+  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'Mode démo : valeurs simulées à partir des relevés réels de novembre.';
+  $('frMin').value=frOn(s.min)?s.min:'';$('frMax').value=frOn(s.max)?s.max:'';
+  $('frOk').onclick=()=>{const a=$('frMin').value.trim(),b=$('frMax').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=FR.db=true;FR.render2();FR.bigDraw()};
+  $('frBigB').onclick=()=>{$('frBig').hidden=false;FR.db=true;FR.bigDraw()};
+  frDraw($('frCh'),f,false)};
+FR.hud2=()=>{const L=$('frList');if(!L)return;const bk=Math.floor(Date.now()/30000);
+  if(!L.dataset.v2){L.dataset.v2='1';
+    L.innerHTML=FROIDS.map(f=>`<button class="frrow" data-fr="${f.id}" aria-pressed="false"><span class="frn">${f.court}<small>${f.piece}</small></span><span class="frv" data-v>—</span><span class="frgb"><i data-g></i><b data-t></b></span><svg class="frsp" viewBox="0 0 84 22" preserveAspectRatio="none" aria-hidden="true"><path data-s></path></svg></button>`).join('')+
+    `<div class="frfoot"><span id="frEtat" class="note"></span><div class="frbtns"><button id="frCfg">Liaison Gen32</button><button id="frDl" hidden>Version directe</button></div></div>`;
+    L.querySelectorAll('.frrow').forEach(b=>b.onclick=()=>{const f=FROIDS.find(x=>x.id===b.dataset.fr);window.__flyFr&&window.__flyFr(f);FR.select(f)});
+    $('frCfg').onclick=frOpenCfg;$('frDl').onclick=frDownload;if(FR.dl)$('frDl').hidden=false}
+  for(const f of FROIDS){const b=L.querySelector(`[data-fr="${f.id}"]`),e_=frEtat(f),x=FR.v[f.s1],[a,c]=frSc(f),s=frSeuil(f),pc=v=>((clamp(v,a,c)-a)/(c-a)*100).toFixed(1)+'%';
+    b.style.setProperty('--st',`var(${FR_ST[e_].c})`);b.querySelector('[data-v]').textContent=x?frFmt(x.v):'—';
+    b.querySelector('[data-g]').style.width=x&&!frHS(x.v)?pc(x.v):'0%';
+    const t=b.querySelector('[data-t]');if(frOn(s.max)){t.style.display='';t.style.left=pc(+s.max)}else t.style.display='none';
+    if(b.dataset.b!=String(bk)){b.dataset.b=bk;b.querySelector('[data-s]').setAttribute('d',frSpark(f,84,22,24))}
+    b.classList.toggle('alm',e_==='alm');b.setAttribute('aria-pressed',FR.sel===f);b.title=FR_ST[e_].t+' · seuil haut '+(frOn(s.max)?frFmt(+s.max):'aucun')}
+  $('frEtat').textContent=FR.mode==='demo'?'Démo (relevés de novembre). '+(FR.cfg?FR.etat:'Liaison Gen32 non configurée.'):FR.etat;
+  const sb=$('frSrc');sb.textContent=FR.mode==='live'?'DIRECT':'DÉMO';sb.className='frsrc '+FR.mode;
+  if(FR.sel)FR.synUpd();if(FR.db)FR.bigDraw()};
+
+/* ---- froid v3 : vrais noms, courbe filtrable (1 h à 1 an), réglages ---- */
+{const NOMS={q:['Quai matière première','QUAI MP','CF QUAI'],mp:['Frigo matière première','FRIGO MP','CF MP'],pf:['Frigo semi-fini','FRIGO SEMI-FINI','CF PF'],n1:['Congélateur 1','CONGÉLATEUR 1','CF 1 −'],n2:['Congélateur 2','CONGÉLATEUR 2','CF 2 −']};
+ for(const f of FROIDS){const n=NOMS[f.id];if(n){f.nom=n[0];f.court=n[1];f.g32=n[2];f.piece='Gen32 : '+n[2]}}}
+/* configuration Gen32 relevée dans Tables\TableMots.Par / .TXT */
+const FR_CFG={1:['CF QUAI #1',1,2,1,'2 et 12',1],2:['S2 CF QUAI #1',1,4,0,'',0],4:['CF MP #2',2,2,1,'15 et 25',1],5:['S2 CF MP #2',2,4,0,'',1],7:['CF PF F#3',3,2,1,'28 et 38',1],8:['S2 CF PF F#3',3,4,0,'',1],
+  10:['CF 1 - #4',4,2,1,'41 et 51',1],11:['S2 CF 1 - #4',4,4,0,'',1],13:['CF 2 - #5',5,2,1,'54 et 64',1],14:['S2 CF 2 - #5',5,4,0,'',1],16:['CF 2 - #6',6,2,1,'67 et 77',1],17:['S2 CF 2 - #6',6,4,0,'',0]};
+const FR_PER={'1h':{ms:3600000,gap:300000},'24h':{ms:86400000,gap:900000},'7j':{ms:7*86400000,long:1},'31j':{ms:31*86400000,long:1},'365j':{ms:365*86400000,long:1}};
+FR.per=frLS('bis_fr_per','24h');if(!FR_PER[FR.per])FR.per='24h';FR.big='courbe';FR.hl=null;
+function frLong(d){if(!d||!d.series)return;const out={};
+  for(const k in d.series){const S=d.series[k],t0=frT(S.t0),p=(+S.pas_min||30)*60000;if(!isFinite(t0))continue;out[k]={step:p};
+    for(const n in S.v){const m=S.v[n]||{},mk=a=>(Array.isArray(a)?a:[]).map((v,i)=>[t0+i*p+p/2,v]).filter(x=>x[1]!==null&&isFinite(+x[1])).map(x=>[x[0],+x[1]]);out[k][n]={moy:mk(m.moy),max:mk(m.max)}}}
+  FR.hl=out;FR.db=true}
+function frDemoLong(){const now=Date.now(),out={};
+  for(const[k,days,step]of[['7j',7,1800000],['31j',31,7200000],['365j',365,86400000]]){out[k]={step};const n=Math.round(days*86400000/step);
+    for(const s in FR_DEMO){if(FR_DEMO[s]==='hs')continue;const d=FR_DEMO[s],moy=[],max=[];
+      for(let i=0;i<n;i++){const t=now-(n-i)*step+step/2,mo=new Date(t).getMonth(),saison=(mo>=5&&mo<=8)?1.4:(mo>=11||mo<=1)?-.6:0;
+        const v=k==='7j'?frDemoVal(+s,t):Math.round((d[0]+saison*(d[2]==='n'?.5:1)+.3*Math.sin(i*1.7+ +s))*10)/10;
+        moy.push([t,v]);max.push([t,Math.round((v+(d[2]==='n'?(k==='7j'?2:8.5):1.6)+.4*Math.abs(Math.sin(i*2.3)))*10)/10])}
+      out[k][s]={moy,max}}}
+  FR.hl=out}
+function frDemoFin(){const now=Date.now();for(const n in FR_DEMO){const h=FR.h[n];if(!h)continue;const m=new Map(h.map(x=>[x[0],x[1]]));
+  for(let t=now-7200000;t<=now;t+=60000)m.set(t,frDemoVal(+n,t));FR.h[n]=[...m.entries()].sort((a,b)=>a[0]-b[0])}}
+frDemoFin();frDemoLong();
+{const _f=frLiveMode;frLiveMode=function(){if(FR.mode!=='live')FR.hl=null;_f()}}
+setInterval(()=>{if(FR.mode!=='demo')return;const now=Date.now();for(const n in FR_DEMO){const h=FR.h[n];if(h){const v=frDemoVal(+n,now);h.push([now,v]);FR.v[n]={v,t:now}}}FR.dirty=FR.db=true},60000);
+function frSeries(n,per){const P=FR_PER[per],now=Date.now(),t0=now-P.ms;
+  if(P.long&&FR.hl&&FR.hl[per]&&FR.hl[per][n]){const L=FR.hl[per][n];return{moy:L.moy.filter(x=>x[0]>=t0),max:L.max.filter(x=>x[0]>=t0),gap:FR.hl[per].step*2.5,long:1}}
+  return{moy:(FR.h[n]||[]).filter(x=>x[0]>=t0&&!frHS(x[1])),max:null,gap:P.gap||900000,manque:!!P.long}}
+function frTicks(t0,t1,per,W){const o=[],d=new Date(t0),p2=x=>String(x).padStart(2,'0');
+  if(per==='1h'){d.setSeconds(0,0);d.setMinutes(Math.ceil(d.getMinutes()/10)*10);for(;+d<=t1;d.setMinutes(d.getMinutes()+10))o.push([+d,p2(d.getHours())+':'+p2(d.getMinutes())])}
+  else if(per==='24h'){d.setMinutes(0,0,0);d.setHours(d.getHours()+1);const k=W>520?3:6;for(;+d<=t1;d.setHours(d.getHours()+1))if(d.getHours()%k===0)o.push([+d,p2(d.getHours())+' h'])}
+  else if(per==='365j'){d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+1);let i=0;for(;+d<=t1;d.setMonth(d.getMonth()+1),i++)if(W>520||i%2===0)o.push([+d,d.toLocaleDateString('fr-FR',{month:'short'})])}
+  else{d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const k=per==='7j'?1:(W>520?4:7);let i=0;for(;+d<=t1;d.setDate(d.getDate()+1),i++)if(i%k===0)o.push([+d,per==='7j'?d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}):p2(d.getDate())+'/'+p2(d.getMonth()+1)])}
+  return o}
+function frDraw2(svg,f,per){const W=svg.clientWidth||600,H=svg.clientHeight||300,P=FR_PER[per],now=Date.now(),t0=now-P.ms,s=frSeuil(f),short=!P.long;
+  const pts=f.sats?[f.s1,f.s2]:short?[f.s1,f.s2]:[f.s1],cols=['#1f64a8','#66737b'];
+  const ser=pts.map((n,i)=>Object.assign({n,c:cols[i],da:i?'5 4':''},frSeries(n,per))).filter(z=>z.moy.length>1);
+  const vs=[];ser.forEach(z=>{z.moy.forEach(x=>vs.push(x[1]));if(z.max)z.max.forEach(x=>vs.push(x[1]))});for(const k of['min','max'])if(frOn(s[k]))vs.push(+s[k]);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const st=$('frBigStat');
+  if(!vs.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="#66737b">Pas de mesure exploitable sur cette période</text>`;if(st)st.textContent='';return}
+  let lo=Math.min(...vs),hi=Math.max(...vs);const pad=Math.max(.5,(hi-lo)*.08);lo-=pad;hi+=pad;
+  const m={l:48,r:10,t:26,b:26},X=t=>m.l+(W-m.l-m.r)*(t-t0)/P.ms,Y=v=>m.t+(H-m.t-m.b)*(hi-v)/(hi-lo);let o='';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#d5dade"/><text x="${m.l-5}" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="12" fill="#66737b">${v.toFixed(1)}</text>`}
+  for(const[t,l]of frTicks(t0,now,per,W)){const x=X(t).toFixed(1);o+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="#e1e5e7"/><text x="${x}" y="${H-7}" text-anchor="middle" font-size="12" fill="#66737b">${l}</text>`}
+  for(const k of['min','max'])if(frOn(s[k])){const y=Y(+s[k]).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#c22b1c" stroke-dasharray="6 4"/><text x="${W-m.r-3}" y="${(+y-4).toFixed(1)}" text-anchor="end" font-size="12" fill="#c22b1c">${k==='max'?'seuil haut':'seuil bas'} ${(+s[k]).toFixed(1)}</text>`}
+  const path=(a,gap)=>{let d='',pt=0;for(const[t,v]of a){d+=(d&&t-pt<=gap?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1);pt=t}return d};
+  for(const z of ser){if(z.max)o+=`<path d="${path(z.max,z.gap)}" fill="none" stroke="#e08a3c" stroke-width="1.3" opacity=".9"/>`;
+    o+=`<path d="${path(z.moy,z.gap)}" fill="none" stroke="${z.c}" stroke-width="2.2" stroke-dasharray="${z.da}" stroke-linejoin="round"/>`}
+  const L1=f.sats?'Sat. 5':'Sonde 1',L2=f.sats?'Sat. 6':'Sonde 2',lg=[[cols[0],ser.some(z=>z.long)?L1+' · moyenne':L1+' (régulation)','']];
+  if(ser.length>1)lg.push([cols[1],L2,'5 4']);if(ser.some(z=>z.max))lg.push(['#e08a3c','maximum','']);
+  let lx=m.l;for(const[c,t,da]of lg){o+=`<line x1="${lx}" x2="${lx+22}" y1="13" y2="13" stroke="${c}" stroke-width="2.4" stroke-dasharray="${da}"/><text x="${lx+28}" y="17" font-size="12.5" fill="#47545c">${t}</text>`;lx+=40+t.length*6.6}
+  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="17" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`;
+  svg.innerHTML=o;
+  if(st){const a=ser[0];if(a){const v=a.moy.map(x=>x[1]),mx=a.max?Math.max(...a.max.map(x=>x[1])):Math.max(...v),n1=x=>(Math.round(x*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
+    st.textContent=`${f.sats?'Sat. 5':'Sonde 1'} sur la période : min ${n1(Math.min(...v))} · moy. ${n1(v.reduce((p,c)=>p+c,0)/v.length)} · max ${n1(mx)} °C`}else st.textContent=''}}
+function frRegRender(f){const R=$('frReg'),s=frSeuil(f),pts=[f.s1,f.s2],hd=f.sats?['Sat. 5 · régulation','Sat. 6 · régulation']:['Sonde 1 · régulation','Sonde 2'],x=FR.v[f.s1];
+  const c=pts.map(n=>FR_CFG[n]||['—',0,0,0,'',0]),row=(t,fn)=>`<tr><th>${t}</th>${c.map(fn).map(v=>`<td>${v}</td>`).join('')}</tr>`;
+  R.innerHTML=`<div class="frreg">
+  <section><h3>Alarmes de cette page</h3>
+   <div class="frs"><label>Seuil bas °C<input id="frMin2" type="number" step="0.5" inputmode="decimal"></label><label>Seuil haut °C<input id="frMax2" type="number" step="0.5" inputmode="decimal"></label><button id="frOk2">Appliquer</button></div>
+   <p class="note">Valeurs par défaut à valider. L'alarme de la page se déclenche si la température de régulation sort de ces seuils, ou si Gen32 signale une alarme sur ${f.sats?'ces satellites':'ce satellite'}.</p></section>
+  <section><h3>Configuration Gen32 <small>lecture seule</small></h3>
+   <table class="frtab"><thead><tr><th></th>${hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>
+   ${row('Nom Gen32',k=>k[0])}${row('Point Gen32',(k,i)=>'n° '+pts[i])}${row('Esclave Modbus',k=>k[1]?'n° '+k[1]:'—')}${row('Registre lu',k=>k[2]?'mot '+k[2]+' (fonction 03)':'—')}
+   ${row('Conversion',()=>'valeur × 0,1 °C')}${row('Alarme Gen32',k=>k[3]?'active':'inactive')}${row('Temporisation',k=>k[3]?'3 600 s (1 h)':'—')}
+   ${row('Bits d\'alarme régulateur',k=>k[4]?'n° '+k[4]:'—')}${row('Seuils de sécurité',k=>k[3]?'−50 / +50':'—')}${row('Enregistrement',k=>k[5]?'actif, 1 valeur / min':'non enregistrée')}
+   </tbody></table>
+   <p class="note">Liaison : bus Modbus RTU sur COM11 (19 200 bauds, 8 bits, sans parité, 2 bits de stop) via la passerelle Advantech EKI. Ne pas modifier l'adresse IP du PC Gen32.</p></section>
+  <section><h3>Régulateur du frigo</h3>
+   <p class="note">La consigne, le différentiel, les dégivrages et la ventilation se règlent sur le régulateur du frigo. Gen32 ne les transmet pas : relevé à faire sur place (photo de l'écran du régulateur).</p></section>
+  <section><h3>Données</h3><p class="note" id="frRegSrc"></p></section></div>`;
+  $('frRegSrc').textContent=(FR.mode==='live'?'Direct Gen32':'Démo')+' · '+(x?'dernière mesure '+new Date(x.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'aucune mesure')+(FR.cfg&&FR.cfg.hote?' · broker '+FR.cfg.hote:' · liaison non configurée');
+  $('frMin2').value=frOn(s.min)?s.min:'';$('frMax2').value=frOn(s.max)?s.max:'';
+  $('frOk2').onclick=()=>{const a=$('frMin2').value.trim(),b=$('frMax2').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=true;$('frOk2').textContent='Enregistré';setTimeout(()=>{const k=$('frOk2');if(k)k.textContent='Appliquer'},1500)};
+  R.dataset.f=f.id}
+FR.openBig=mode=>{FR.big=mode;$('frBig').hidden=false;$('frReg').dataset.f='';FR.db=true;FR.bigDraw()};
+FR.bigDraw=()=>{const b=$('frBig');if(!b||b.hidden||!FR.sel)return;FR.db=false;const f=FR.sel,reg=FR.big==='reg';
+  $('frBigT').textContent=f.nom+(reg?' · réglages':' · température');$('frPerL').hidden=reg;$('frBigStat').hidden=reg;$('frBigS').style.display=reg?'none':'';$('frReg').hidden=!reg;
+  if(reg){if($('frReg').dataset.f!==f.id)frRegRender(f)}else frDraw2($('frBigS'),f,FR.per)};
+$('frPer').value=FR.per;$('frPer').onchange=()=>{FR.per=$('frPer').value;frSS('bis_fr_per',FR.per);FR.db=true;FR.bigDraw()};
+FR.render3=()=>{const f=FR.sel,d=$('detail');if(!FR.dirty&&d.dataset.fr===f.id)return;
+  FR.dirty=false;d.dataset.fr=f.id;const e_=frEtat(f),st=FR_ST[e_],s=frSeuil(f),x2=FR.v[f.s2],S_=frStats(f,s),al=FR.alarmes.filter(a=>frSats(f).includes(a.sat)),sa=frSats(f);
+  d.innerHTML=`<div class="row"><span class="t">${f.nom}</span><span class="pill" style="--st:var(${st.c})">${st.t}</span></div>
+  <div class="sub">${f.piece} · ${sa.length>1?'satellites n°'+sa.join(' et '):'satellite n°'+f.sat}</div>
+  ${frGauge(f)}
+  <div class="kv" style="grid-template-columns:1fr 1fr"><div><span>${f.l2||'SONDE 2'}</span><b data-x2></b></div><div><span>SEUIL HAUT</span><b data-sh></b></div></div>
+  <svg class="frch" id="frCh" role="img" aria-label="Courbe des températures sur 24 heures"></svg>
+  <div class="kv k4"><div><span>MIN 24 H</span><b data-mn></b></div><div><span>MOY.</span><b data-my></b></div><div><span>MAX</span><b data-mx></b></div><div><span>HORS SEUIL</span><b data-hs></b></div></div>
+  <div class="sub" data-al></div><div class="note" data-last></div>
+  <button class="act" id="frBigB">Courbe de température</button>
+  <button class="act" id="frRegB">Réglages</button>`;
+  const q=k=>d.querySelector(`[data-${k}]`),x1=FR.v[f.s1],n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
+  q('x2').textContent=x2?frFmt(x2.v):'non tracée';q('sh').textContent=frOn(s.max)?frFmt(+s.max):'—';
+  q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('hs').textContent=S_?S_.out+' min':'—';
+  q('al').textContent=al.length?al.map(a=>'Alarme Gen32 : '+a.lib+(a.debut?' (depuis '+a.debut.slice(5,16)+')':'')).join(' · '):'Aucune alarme Gen32 active.';
+  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'Mode démo : valeurs simulées à partir des relevés réels de novembre.';
+  $('frBigB').onclick=()=>FR.openBig('courbe');$('frRegB').onclick=()=>FR.openBig('reg');
+  frDraw($('frCh'),f,false)};
 
 /* ============ SCÈNE 3D ============ */
 let selected=LIGNES[0].m.rem;
@@ -1039,6 +1385,61 @@ const chauffeur=person(0x2b5c86,0xf2f2f2,{x:BINC.x+2.6,z:BIN_S+2.5},-1.2);chauff
 const tech3=sim.techs.map(t=>{const g=person(0x3b4045,0x3b4045,{x:t.x,z:t.z});const ring=new T.Mesh(new T.RingGeometry(.55,.72,32),new T.MeshBasicMaterial({color:0x2f8cff,transparent:true,opacity:.85,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;scene.add(ring);return{g,ring}});
 const selBox=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff7a00}));scene.add(selBox);
 
+/* ===== FROID : chambres froides (températures Gen32) : sol coloré par état, évaporateur, étiquette de température ===== */
+{const evap=std(0xeef1f2,.1,.45),fanM=std(0x2a3238,.3,.5),hexS=h=>'#'+h.toString(16).padStart(6,'0');
+ for(const f of FROIDS){const[x0,x1,y0,y1]=f.r,c=W3([(x0+x1)/2,(y0+y1)/2]),wd=(x1-x0)*S,dp=(y1-y0)*S;f.c=c;f.wd=wd;f.dp=dp;
+  const ov=new T.Mesh(new T.PlaneGeometry(wd-.3,dp-.3),new T.MeshBasicMaterial({color:0x5f9fd6,transparent:true,opacity:.2,depthWrite:false}));ov.rotation.x=-Math.PI/2;ov.position.set(c.x,.035,c.z);ov.userData.fr=f;scene.add(ov);FR.pick.push(ov);f.ov=ov;
+  const ln=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(wd-.3,dp-.3)),new T.LineBasicMaterial({color:0x1f64a8}));ln.rotation.x=-Math.PI/2;ln.position.set(c.x,.045,c.z);scene.add(ln);f.ln=ln;
+  const g=new T.Group();g.position.set(c.x,0,c.z-dp/2+.45);scene.add(g);box(1.7,.5,.55,evap,0,2.0,0,g);box(1.72,.06,.57,M.inoxB,0,1.73,0,g);
+  for(const x of[-.42,.42]){const fan=cyl(.19,.19,.04,fanM,x,2.0,.29,g,20);fan.rotation.x=Math.PI/2}
+  const hp=new T.Mesh(new T.BoxGeometry(1.7,.5,.6),M.hit);hp.position.y=2;hp.userData.fr=f;g.add(hp);FR.pick.push(hp);
+  const cv=document.createElement('canvas');cv.width=512;cv.height=176;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
+  const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.renderOrder=5;sp.position.set(c.x,3.6,c.z);sp.userData.fr=f;scene.add(sp);FR.pick.push(sp);
+  f.sp=sp;f.cv=cv;f.tx=tx;f.key=''}
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>FROIDS.forEach(f=>f.key=''));
+ FR.draw3d=now=>{for(const f of FROIDS){if(!f.sp)continue;const e_=frEtat(f),st=FR_ST[e_],x=FR.v[f.s1],txt=x?frFmt(x.v):'—',key=e_+'|'+txt;
+   if(key!==f.key){f.key=key;const g=f.cv.getContext('2d');g.clearRect(0,0,512,176);g.fillStyle='rgba(29,39,45,.93)';g.beginPath();if(g.roundRect)g.roundRect(4,4,504,168,14);else g.rect(4,4,504,168);g.fill();
+     g.fillStyle=hexS(st.hex);g.fillRect(4,4,20,168);g.textBaseline='middle';
+     g.fillStyle='#c9d3d8';g.font='600 40px "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif';g.fillText(f.court+(e_==='ok'?'':' · '+st.t.toUpperCase()),44,46);
+     g.fillStyle='#ffffff';g.font='500 72px "IBM Plex Mono",ui-monospace,Menlo,monospace';g.fillText(txt,44,120);f.tx.needsUpdate=true;
+     f.ov.material.color.setHex(st.hex);f.ln.material.color.setHex(e_==='ok'?0x1f64a8:st.hex)}
+   f.ov.material.opacity=e_==='alm'?(Math.sin(now/260)>0?.42:.18):e_==='ok'?.2:.3;
+   const k=clamp(cam.position.distanceTo(f.sp.position)/30,1,2.8);f.sp.scale.set(3.6*k,1.24*k,1)}};
+}
+
+/* ---- froid v2 : thermomètres géants et étiquettes visuelles ---- */
+{const glass=new T.MeshStandardMaterial({color:0xe3f1f8,transparent:true,opacity:.3,roughness:.05,metalness:.1,depthWrite:false}),
+  rr=(g,x,y,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)},FT='"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif';
+ for(const f of FROIDS){if(!f.c)continue;
+  const th=new T.Group();th.position.set(f.c.x+Math.min(2.1,f.wd/2-.7),0,f.c.z-f.dp/2+.8);scene.add(th);
+  cyl(.3,.34,.1,M.inoxB,0,.05,0,th,24);
+  const mat=new T.MeshStandardMaterial({color:0x2f8cff,emissive:0x2f8cff,emissiveIntensity:.55,roughness:.3});
+  const bulb=new T.Mesh(new T.SphereGeometry(.24,22,16),mat);bulb.position.y=.34;th.add(bulb);
+  const tube=new T.Mesh(new T.CylinderGeometry(.14,.14,2.5,22,1,true),glass);tube.position.y=1.6;th.add(tube);
+  const top=new T.Mesh(new T.SphereGeometry(.14,16,8,0,Math.PI*2,0,Math.PI/2),glass);top.position.y=2.85;th.add(top);
+  const fill=new T.Mesh(new T.CylinderGeometry(.09,.09,1,16),mat);fill.scale.y=.05;th.add(fill);
+  for(let i=0;i<=8;i++)box(i%2?.08:.15,.014,.014,M.dark,.2,.5+i*2.25/8,0,th,false);
+  const hp=new T.Mesh(new T.BoxGeometry(.6,3.1,.6),M.hit);hp.position.y=1.55;hp.userData.fr=f;th.add(hp);FR.pick.push(hp);
+  f.th={fill,mat};
+  const cv=document.createElement('canvas');cv.width=640;cv.height=250;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
+  f.sp.material.map=tx;f.sp.material.needsUpdate=true;f.sp.position.y=4.1;f.cv=cv;f.tx=tx;f.key=''}
+ FR.draw3d=now=>{const bk=Math.floor(Date.now()/30000);
+  for(const f of FROIDS){if(!f.sp||!f.th)continue;const e_=frEtat(f),st=FR_ST[e_],x=FR.v[f.s1],x2=FR.v[f.s2],s=frSeuil(f),[a,b]=frSc(f),txt=x?frFmt(x.v):'—',key=e_+'|'+txt+'|'+bk+'|'+s.max;
+   if(key!==f.key){f.key=key;const g=f.cv.getContext('2d'),W=640,H=250,gr=FR_GRAD[e_];g.clearRect(0,0,W,H);
+     const lg=g.createLinearGradient(0,0,W,H);lg.addColorStop(0,gr[0]);lg.addColorStop(1,gr[1]);g.fillStyle=lg;rr(g,6,6,W-12,H-12,26);g.fill();
+     g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;rr(g,6,6,W-12,H-12,26);g.stroke();
+     g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle='rgba(255,255,255,.85)';g.font='600 38px '+FT;g.fillText(f.court,34,58);
+     if(e_!=='ok'){g.font='700 32px '+FT;g.textAlign='right';g.fillText(st.t.toUpperCase(),W-34,58);g.textAlign='left'}
+     g.fillStyle='#fff';g.font='500 96px "IBM Plex Mono",ui-monospace,Menlo,monospace';g.fillText(txt,30,158);
+     g.fillStyle='rgba(255,255,255,.82)';g.font='500 28px '+FT;
+     g.fillText((frOn(s.max)?'seuil haut '+frFmt(+s.max):'pas de seuil')+(x2&&!frHS(x2.v)?'   ·   '+(f.l2?'sat. 6 ':'sonde 2 ')+frFmt(x2.v):''),34,220);
+     f.tx.needsUpdate=true;f.ov.material.color.setHex(st.hex);f.ln.material.color.setHex(e_==='ok'?0x1f64a8:st.hex);f.th.mat.color.setHex(st.hex);f.th.mat.emissive.setHex(st.hex)}
+   const lev=x&&!frHS(x.v)?(clamp(x.v,a,b)-a)/(b-a):0,hgt=Math.max(.03,lev*2.3),F=f.th.fill;F.scale.y+=(hgt-F.scale.y)*.08;F.position.y=.45+F.scale.y/2;
+   f.th.mat.emissiveIntensity=e_==='alm'?(Math.sin(now/260)>0?1.4:.3):.55;
+   f.ov.material.opacity=e_==='alm'?(Math.sin(now/260)>0?.42:.18):e_==='ok'?.2:.3;
+   const kk=clamp(cam.position.distanceTo(f.sp.position)/30,1,2.8);f.sp.scale.set(4.2*kk,1.64*kk,1)}};
+}
+
 /* caméra */
 const P3=p=>{const c=W3(p);return[c.x,1,c.z]};
 const lv=l=>[l.fim.mid.x+l.fim.n.x*1.2,1.2,l.fim.mid.z+l.fim.n.z*1.2];
@@ -1046,12 +1447,15 @@ const V={ens:{t:[0,0,10],r:104,a:0,p:.66,n:'Site'},gl:{t:P3(w(1020,1030)),r:34,a
   fim:{t:lv(LIGNES[0]),r:9,a:-1.25,p:1.05,n:'FIMER GL'},dep:{t:[LIGNES[0].dep.D.x+2.2,1.2,LIGNES[0].dep.D.z],r:8.5,a:.55,p:1.0,n:'Dépalettiseur GL'},
   emb:{t:P3(w(640,830)),r:36,a:-.3,p:.9,n:'Emballage'},bib:{t:P3(w(560,420)),r:9,a:.7,p:.95,n:'Emballage manuel'},cap:{t:P3(w(965,560)),r:11,a:.5,p:1.0,n:'Capsules TO Jus'},pres:{t:P3(e(432,1205)),r:12,a:.12,p:.95,n:'Salle pressoir'},bbo:{t:P3(w(1307,510)),r:7.5,a:.6,p:1.0,n:'B\'Booster'},ape:{t:[LIGNES[0].pk.C.x-.6,1.1,LIGNES[0].pk.C.z+1.5],r:11,a:-1.0,p:1.0,n:'APE / palox GL'},jet:{t:P3(w(738,1028)),r:4.8,a:-2.2,p:1.05,n:'Jet d\'encre GL'},nt:{t:[LIGNES[2].lb.C.x,1.1,LIGNES[2].lb.C.z],r:9,a:-.9,p:1.0,n:'Étiqueteuse TO'},pl:{t:P3(w(560,1185)),r:9,a:-.5,p:1.0,n:'Poste manuel PL'},
   exp:{t:P3(w(250,780)),r:38,a:.3,p:.9,n:'Expédition'},ass:{t:P3(e(400,800)),r:28,a:-.25,p:.92,n:'Assemblage'},buc:{t:[W3(e(640,1240)).x,1.2,W3(e(640,1240)).z],r:20,a:.45,p:.95,n:'Ligne Bucher'},ber:{t:[W3(e(690,790)).x,1.2,W3(e(690,790)).z],r:22,a:.35,p:.95,n:'Ligne Bertocchi'},mp:{t:[W3(e(990,620)).x,1,W3(e(990,620)).z],r:34,a:.35,p:.85,n:'Matières premières'},rec:{t:P3(e(670,1500)),r:30,a:.55,p:.95,n:'Réception fruits'}};
+V.froid={t:[W3(e(860,600)).x,1,W3(e(860,600)).z],r:52,a:.35,p:.8,n:'Froid'};
 const c={t:new T.Vector3(...V.ens.t),r:V.ens.r,a:V.ens.a,p:V.ens.p},gc={t:c.t.clone(),r:c.r,a:c.a,p:c.p};
 let follow=null;const vb=$('views');
 function setView(k,snap){follow=null;const v=V[k];gc.t.set(...v.t);gc.r=v.r*clamp(1.5/cam.aspect,1,1.9);gc.a=v.a;gc.p=v.p;if(reduced||snap){c.t.copy(gc.t);c.r=gc.r;c.a=gc.a;c.p=gc.p}[...vb.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 for(const k in V){const b=document.createElement('button');b.textContent=V[k].n;b.dataset.k=k;b.setAttribute('aria-pressed',k==='ens');b.onclick=()=>setView(k);vb.append(b)}
 {const b=document.createElement('button');b.textContent='Suivre bouteille';b.dataset.k='fol';b.setAttribute('aria-pressed',false);b.onclick=()=>{const l=synL||selected.lines[0];follow={l,id:(l.bottles[l.bottles.length-8]||l.bottles[0]||{}).id};gc.r=3.2;gc.a=.5;gc.p=1.1;[...vb.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};vb.append(b)}
 window.__view=setView;window.__fly=l=>setView(l.view);
+window.__flyFr=f=>{if(!f||!f.c)return;follow=null;gc.t.set(f.c.x,1,f.c.z);gc.r=clamp(Math.max(f.wd,f.dp)*1.5,12,40)*clamp(1.5/cam.aspect,1,1.9);gc.a=.35;gc.p=.85;[...vb.children].forEach(b=>b.setAttribute('aria-pressed',false))};
+window.__placeFr=f=>{if(!f||!f.c)return;selBox.visible=true;selBox.scale.set(f.wd,2.5,f.dp);selBox.position.set(f.c.x,1.25,f.c.z)};
 const clearPressed=()=>[...vb.children].forEach(b=>b.setAttribute('aria-pressed',false));
 const ptrs=new Map();let drag=null,moved=0,pinch=0;
 canvas.addEventListener('contextmenu',ev=>ev.preventDefault());
@@ -1061,12 +1465,12 @@ canvas.addEventListener('pointermove',ev=>{if(ptrs.has(ev.pointerId))ptrs.set(ev
   if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(pinch){gc.r=clamp(gc.r*pinch.d/d,1.5,170);panBy(mx-pinch.x,my-pinch.y)}pinch={d,x:mx,y:my};moved+=9;follow=null;clearPressed();return}
   if(drag&&ptrs.size===1){const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;drag.x=ev.clientX;drag.y=ev.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved>4)clearPressed();if(drag.pan){follow=null;panBy(dx,dy)}else{gc.a-=dx*.005;gc.p=clamp(gc.p-dy*.004,.15,1.5)}}
   else if(!drag&&ev.pointerType==='mouse')hover(ev)});
-const end=ev=>{ptrs.delete(ev.pointerId);canvas.classList.remove('grab');if(drag&&moved<6&&ev.type==='pointerup'){const h=hitAt(ev);if(h&&h.userData.m)select(h.userData.m)}if(!ptrs.size)drag=null};
+const end=ev=>{ptrs.delete(ev.pointerId);canvas.classList.remove('grab');if(drag&&moved<6&&ev.type==='pointerup'){const h=hitAt(ev);if(h&&h.userData.fr)FR.select(h.userData.fr);else if(h&&h.userData.m)select(h.userData.m);else deselect()}if(!ptrs.size)drag=null};
 canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('pointerleave',()=>{$('tip').hidden=true});
 canvas.addEventListener('wheel',ev=>{ev.preventDefault();gc.r=clamp(gc.r*Math.exp(ev.deltaY*.001),1.5,170);clearPressed()},{passive:false});
-const ray=new T.Raycaster(),nd=new T.Vector2(),all=[...pick,...hover3];
+const ray=new T.Raycaster(),nd=new T.Vector2(),all=[...pick,...hover3,...FR.pick];
 function hitAt(ev){const r=canvas.getBoundingClientRect();nd.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam);const h=ray.intersectObjects(all,false)[0];return h?h.object:null}
-function hover(ev){const h=hitAt(ev),tip=$('tip'),m=h&&h.userData.m;canvas.classList.toggle('hit',!!m);if(h){const r=stage.getBoundingClientRect();tip.textContent=m?`${m.nom} · ${ST[m.shown].t}`:h.userData.label;tip.style.left=(ev.clientX-r.left)+'px';tip.style.top=(ev.clientY-r.top)+'px';tip.hidden=false}else tip.hidden=true}
+function hover(ev){const h=hitAt(ev),tip=$('tip'),m=h&&h.userData.m;canvas.classList.toggle('hit',!!(m||(h&&h.userData.fr)));if(h){const r=stage.getBoundingClientRect();tip.textContent=h.userData.fr?FR.tip(h.userData.fr):m?`${m.nom} · ${ST[m.shown].t}`:h.userData.label;tip.style.left=(ev.clientX-r.left)+'px';tip.style.top=(ev.clientY-r.top)+'px';tip.hidden=false}else tip.hidden=true}
 function resize(){const w_=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w_,h,false);cam.aspect=w_/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();setView('ens',true);
 
@@ -1124,18 +1528,18 @@ function drawFruit(tNow){
   dump.instanceMatrix.needsUpdate=true;
 }
 const BX=new T.Box3(),BV=new T.Vector3(),BC=new T.Vector3();
-function placeSel(){if(!selected.pickMesh)return;scene.updateMatrixWorld();BX.setFromObject(selected.pickMesh);BX.getSize(BV);BX.getCenter(BC);selBox.scale.copy(BV).addScalar(.14);selBox.position.copy(BC)}
+function placeSel(){selBox.visible=true;if(!selected.pickMesh)return;scene.updateMatrixWorld();BX.setFromObject(selected.pickMesh);BX.getSize(BV);BX.getCenter(BC);selBox.scale.copy(BV).addScalar(.14);selBox.position.copy(BC)}
 window.__placeSel=placeSel;
 let last=performance.now(),frames=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1000);last=now;
   if(sim.speed){let left=dt*sim.speed;while(left>1e-5){const h=Math.min(.05,left);step(h);left-=h}}
-  for(const l of LIGNES)drawLine(l,sim.t);drawStations(sim.t);drawBIB(sim.t);for(const k in LAB){const L=LAB[k];if(L.tur&&!down(L.m))L.tur.rotation.y+=dt*sim.speed*1.4}drawFruit(sim.t);drawMP(sim.t);setLamps(shared.GP,sim.t);setLamps(shared.TO,sim.t);
+  for(const l of LIGNES)drawLine(l,sim.t);drawStations(sim.t);drawBIB(sim.t);for(const k in LAB){const L=LAB[k];if(L.tur&&!down(L.m))L.tur.rotation.y+=dt*sim.speed*1.4}drawFruit(sim.t);drawMP(sim.t);FR.draw3d&&FR.draw3d(now);setLamps(shared.GP,sim.t);setLamps(shared.TO,sim.t);
   sim.techs.forEach((t,i)=>{const q=tech3[i];q.g.position.set(t.x,Math.abs(Math.sin(t.walk||0))*.05,t.z);q.g.rotation.y=t.ry||0;q.ring.position.set(t.x,.04,t.z);q.ring.visible=t.phase===2});
   if(follow){const b=follow.l.bottles.find(x=>x.id===follow.id);if(b){pathAt(b.k==='C'?follow.l.pathC:follow.l.pathP,b.s,Q);gc.t.set(Q.x,1.1,Q.z)}else follow=null}
   const k=reduced?1:1-Math.exp(-dt*(follow?6:3.4));c.t.lerp(gc.t,k);c.r+=(gc.r-c.r)*k;c.a+=(gc.a-c.a)*k;c.p+=(gc.p-c.p)*k;
   cam.position.set(c.t.x+c.r*Math.sin(c.p)*Math.sin(c.a),Math.max(.4,c.t.y+c.r*Math.cos(c.p)),c.t.z+c.r*Math.sin(c.p)*Math.cos(c.a));cam.lookAt(c.t);
   renderer.render(scene,cam);frames++}
-placeSel();requestAnimationFrame(frame);window.__frames=()=>frames;
+placeSel();selBox.visible=false;window.__hideSel=()=>{selBox.visible=false};requestAnimationFrame(frame);window.__frames=()=>frames;
 }
 
 /* ============ IHM ============ */
@@ -1163,11 +1567,13 @@ function buildHud(){
 }
 let synL=null;
 function buildSyn(){
+  if(FR.sel){FR.syn();return}delete $('syn').dataset.fr;
   synL=synL||selected.lines[0];const s=$('syn');s.innerHTML='';$('synT').textContent='Synoptique · '+synL.nom;
   for(const m of synL.ordre){const b=document.createElement('button');b.dataset.m=m.kind;b.innerHTML=`<span>${m.nom}</span><span class="dot"></span>`;b.setAttribute('aria-pressed',m===selected);b.onclick=()=>select(m);s.append(b)}
 }
-function select(m,l){selected=m;synL=l||(m.lines.includes(synL)?synL:m.lines[0]);buildSyn();window.__placeSel&&window.__placeSel();renderDetail()}
+function select(m,l){FR.sel=null;document.querySelector('.app').classList.remove('nosel');selected=m;synL=l||(m.lines.includes(synL)?synL:m.lines[0]);buildSyn();window.__placeSel&&window.__placeSel();renderDetail()}
 function renderDetail(){
+  if(FR.sel){FR.render3();return}
   const m=selected,l=synL,job=m.job,x=[];
   x.push(`<div class="row"><span class="t">${m.nom}</span>${pill(m.shown)}</div><div class="sub">${m.lines.map(q=>q.nom).join(' · ')}</div>`);
   const rows=[['Passages',fmt(m.pass)],['Arrêt ce poste',mmss(m.down)]];
@@ -1204,11 +1610,13 @@ function hud(){
     e.strip.innerHTML=l.strip.map((s,i)=>`<i class="${s}" title="-${(40-i)*15} s : ${lab[s]}"></i>`).join('');
     const c=l.strip.filter(s=>s==='run').length;e.strip.setAttribute('aria-label',`${c} tranches sur ${l.strip.length} en marche sur les 10 dernières minutes`)}}
   if(logDirty){logDirty=false;renderLog()}
-  renderDetail();
-  const syn=[...$('syn').children];syn.forEach(b=>{const m=synL.m[b.dataset.m],x=ST[m.shown],d=b.querySelector('.dot');d.style.setProperty('--st',`var(${x.c})`);d.textContent=x.ic+' '+x.t});
+  renderDetail();FR.hud2();
+  if(!FR.sel)[...$('syn').children].forEach(b=>{const m=synL.m[b.dataset.m],x=ST[m.shown],d=b.querySelector('.dot');d.style.setProperty('--st',`var(${x.c})`);d.textContent=x.ic+' '+x.t});
 }
 buildHud();hud();setInterval(()=>{if(!document.hidden)hud()},500);
 {const app=document.querySelector('.app'),b=$('fullBtn'),ico=$('fullIco');b.onclick=()=>{const on=app.classList.toggle('full');b.setAttribute('aria-pressed',on);const t=on?'Afficher les panneaux':'Masquer les panneaux';b.title=t;b.setAttribute('aria-label',t);ico.setAttribute('d',on?'M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4':'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4')}}
 if(!window.THREE){$('stage').insertAdjacentHTML('beforeend','<div id="err">La bibliothèque 3D n\'a pas pu se charger. Rechargez la page.</div>');setInterval(()=>{if(sim.speed)step(.5*sim.speed)},500)}
 else{try{initScene()}catch(e){console.error(e);$('stage').insertAdjacentHTML('beforeend','<div id="err">La 3D n\'a pas pu démarrer sur cet appareil (WebGL indisponible). Les indicateurs à gauche restent actifs.</div>');setInterval(()=>{if(sim.speed)step(.5*sim.speed)},500)}}
 </script>
+
+</body></html>
