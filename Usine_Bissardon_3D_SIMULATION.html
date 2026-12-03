@@ -949,18 +949,81 @@ PA.hud=()=>{const L=$('paList');if(!L)return;
 $('frPer').addEventListener('change',()=>{FR.per=$('frPer').value;PA.db=true;PA.bigDraw()});
 paDemoInit();setInterval(paDemoTick,30000);
 
+/* ============ OPTIMISATION RENDU 3D ============
+   - fusion automatique des géométries fixes, regroupées par matériau :
+       · décor fixe  -> fusionné dans le repère usine
+       · pièces fixes d'un ensemble mobile (chariot, carrousel, opérateur…) -> fusionnées dans le repère de l'ensemble
+   - surveillance permanente : un objet fusionné qui bouge / change d'aspect => groupe défusionné puis refusionné sans lui
+   - ombres recalculées 2x/s au lieu de 60x/s ; rendu suspendu quand la vue 3D n'est pas visible */
+function __optimScene(T,scene,renderer,canvas){
+  const OPT={dynW:new WeakSet(),dynL:new WeakSet(),buckets:new Map(),snap:new Map(),ready:false};window.__optim=OPT;
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+  setInterval(()=>{renderer.shadowMap.needsUpdate=true},500);
+  try{new IntersectionObserver(e=>{window.__vis=e[e.length-1].isIntersecting},{threshold:0}).observe(canvas)}catch(e){}
+  const HID=31,hex=c=>c?c.getHex():-1;
+  const vis=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true};
+  const msig=m=>[hex(m.color),hex(m.emissive),m.emissiveIntensity,m.opacity,m.transparent,m.visible,m.map?m.map.uuid:0].join('|');
+  const ok=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&o.material&&o.material.visible!==false
+    &&!o.material.transparent&&o.geometry&&o.geometry.attributes.position&&o.geometry.attributes.normal&&!o.geometry.morphAttributes.position
+    &&!o.geometry.attributes.position.isInterleavedBufferAttribute&&o.children.length===0&&o.parent&&!o.userData.__merged;
+  const take=o=>{o.updateWorldMatrix(true,false);return{w:o.matrixWorld.elements.slice(),l:o.matrix.elements.slice(),vw:vis(o),vl:o.visible,s:msig(o.material),mat:o.material,p:o.parent}};
+  const eq=(a,b)=>{for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-6)return false;return true};
+  const sameW=(a,b)=>a.vw===b.vw&&a.s===b.s&&a.mat===b.mat&&a.p===b.p&&eq(a.w,b.w);
+  const sameL=(a,b)=>a.vl===b.vl&&a.s===b.s&&a.mat===b.mat&&a.p===b.p&&eq(a.l,b.l);
+  const mkey=o=>{const m=o.material,id=(m.emissive&&m.emissive.getHex())?m.uuid:m.type+'|'+msig(m)+'|'+m.roughness+'|'+m.metalness+'|'+m.side+'|'+m.flatShading+'|'+m.vertexColors+'|'+m.envMapIntensity+'|'+(m.normalMap?m.normalMap.uuid:0);
+    return id+'#'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'#'+o.renderOrder+'#'+(m.map&&o.geometry.attributes.uv?'uv':'')};
+  const v=new T.Vector3(),nm=new T.Matrix3();
+  function build(list,k,local){
+    const uv=k.endsWith('uv'),par=local?list[0].parent:scene;let n=0;for(const o of list){const g=o.geometry;n+=g.index?g.index.count:g.attributes.position.count}
+    const P=new Float32Array(n*3),N=new Float32Array(n*3),U=uv?new Float32Array(n*2):null;let w=0;
+    for(const o of list){const g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,ix=g.index,c=ix?ix.count:pa.count,M=local?o.matrix:o.matrixWorld;nm.getNormalMatrix(M);const flip=M.determinant()<0;
+      for(let t=0;t<c;t+=3)for(let j=0;j<3;j++){const i=ix?ix.getX(t+(flip?2-j:j)):t+(flip?2-j:j);
+        v.fromBufferAttribute(pa,i).applyMatrix4(M);P[w*3]=v.x;P[w*3+1]=v.y;P[w*3+2]=v.z;
+        v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N[w*3]=v.x;N[w*3+1]=v.y;N[w*3+2]=v.z;
+        if(U){U[w*2]=ua.getX(i);U[w*2+1]=ua.getY(i)}w++}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));if(U)g.setAttribute('uv',new T.BufferAttribute(U,2));
+    g.computeBoundingSphere();g.computeBoundingBox();
+    const o0=list[0],mm=new T.Mesh(g,o0.material);mm.castShadow=o0.castShadow;mm.receiveShadow=o0.receiveShadow;mm.renderOrder=o0.renderOrder;
+    mm.matrixAutoUpdate=false;mm.userData.__merged=true;mm.raycast=()=>{};par.add(mm);
+    for(const o of list)o.layers.set(HID);
+    OPT.buckets.set(k,{list,mesh:mm,local});
+  }
+  function unmerge(k){const b=OPT.buckets.get(k);if(!b)return;b.mesh.parent&&b.mesh.parent.remove(b.mesh);b.mesh.geometry.dispose();for(const o of b.list)o.layers.set(0);OPT.buckets.delete(k)}
+  function mergeAll(only){
+    const groups=new Map(),add=(k,o,loc)=>{if(only&&!only.has(k))return;if(OPT.buckets.has(k))return;let e=groups.get(k);if(!e)groups.set(k,e={l:[],loc});e.l.push(o)};
+    scene.traverse(o=>{if(!ok(o)||o.layers.mask!==1)return;const s=OPT.snap.get(o);if(!s)return;const t=take(o);
+      if(!sameW(s,t))OPT.dynW.add(o);if(!sameL(s,t))OPT.dynL.add(o);
+      if(!OPT.dynW.has(o)){if(s.vw)add('W|'+mkey(o),o,false)}
+      else if(!OPT.dynL.has(o)&&o.parent!==scene){if(s.vl)add('L|'+o.parent.uuid+'|'+mkey(o),o,true)}});
+    for(const[k,e]of groups)if(e.l.length>1)build(e.l,k,e.loc);
+    renderer.shadowMap.needsUpdate=true;
+    window.__merged={groupes:OPT.buckets.size,objets:[...OPT.buckets.values()].reduce((a,b)=>a+b.list.length,0)};
+  }
+  // phase d'observation (5 s) : mémorisation de l'état de chaque objet, tout ce qui bouge est écarté
+  let ticks=0;scene.traverse(o=>{if(ok(o))OPT.snap.set(o,take(o))});
+  const obs=setInterval(()=>{ticks++;
+    scene.traverse(o=>{if(!ok(o))return;const s=OPT.snap.get(o),t=take(o);if(!s){OPT.snap.set(o,t);return}if(!sameW(s,t))OPT.dynW.add(o);if(!sameL(s,t))OPT.dynL.add(o)});
+    if(ticks>=20){clearInterval(obs);mergeAll();OPT.ready=true}},250);
+  // surveillance permanente
+  let pend=new Set(),pt=0;
+  setInterval(()=>{if(!OPT.ready)return;
+    for(const[k,b]of [...OPT.buckets])for(const o of b.list){const s=OPT.snap.get(o),t=take(o);
+      if(b.local?!sameL(s,t):!sameW(s,t)){if(!sameW(s,t))OPT.dynW.add(o);if(!sameL(s,t))OPT.dynL.add(o);unmerge(k);pend.add(k);pt=Date.now();break}}
+    if(pend.size&&Date.now()-pt>2000){const p=pend;pend=new Set();mergeAll(p)}},500);
+}
+
 /* ============ SCÈNE 3D ============ */
 let selected=LIGNES[0].m.rem;
 function initScene(){
 const T=window.THREE,stage=$('stage'),canvas=$('gl');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 const small=innerWidth<700;
-renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2));renderer.shadowMap.enabled=!small;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.25:1));renderer.shadowMap.enabled=!small;renderer.shadowMap.type=T.PCFShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
 const scene=new T.Scene();scene.background=new T.Color(0xdfe4e6);const cam=new T.PerspectiveCamera(42,1,.05,400);
 (()=>{const s=new T.Scene();s.background=new T.Color(0x9aa4aa);const pan=(w_,d,x,y,z,c)=>{const m=new T.Mesh(new T.BoxGeometry(w_,.2,d),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);s.add(m)};
   for(let i=-2;i<=2;i++)pan(3,14,i*6,9,0,0xffffff);pan(40,40,0,-3,0,0x5f6c72);for(let i=-2;i<=2;i++)pan(.6,30,i*7,4,-12,0xe8eef2);const p=new T.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.04).texture;p.dispose()})();
 scene.add(new T.HemisphereLight(0xffffff,0x8a949a,.8));
-const sun=new T.DirectionalLight(0xfff6ea,1.9);sun.position.set(-20,50,28);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-66,right:66,top:44,bottom:-62,near:5,far:140});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;scene.add(sun);
+const sun=new T.DirectionalLight(0xfff6ea,1.9);sun.position.set(-20,50,28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-66,right:66,top:44,bottom:-62,near:5,far:140});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;scene.add(sun);
 const std=(c,m=0,r=.6)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const M={inox:std(0xd6dade,.92,.3),inoxB:std(0xaab1b6,.9,.42),brushed:std(0xc4cacd,.85,.36),white:std(0xeef1f2,.05,.45),wall:std(0xf1f3f3,0,.7),blue:std(0x2b5c86,.2,.5),yel:std(0xe8b511,.1,.55),dark:std(0x394349,.3,.6),black:std(0x1b1f22,.2,.5),rubber:std(0x22282c,0,.8),card:std(0xb88d5a,0,.85),wood:std(0xa98155,0,.9),orange:std(0xdb6a1c,.1,.5),
   alu:std(0xd3d8dc,.55,.42),motor:std(0x2e9a4f,.3,.45),lblue:std(0x5ec8e6,.1,.4),mblue:std(0x2c3f8e,.1,.55),green:std(0x3f7f4a,0,.8),screen:new T.MeshStandardMaterial({color:0x10202c,emissive:0x2b7fbf,emissiveIntensity:.7}),
@@ -1789,8 +1852,8 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1
   if(follow){const b=follow.l.bottles.find(x=>x.id===follow.id);if(b){pathAt(b.k==='C'?follow.l.pathC:follow.l.pathP,b.s,Q);gc.t.set(Q.x,1.1,Q.z)}else follow=null}
   const k=reduced?1:1-Math.exp(-dt*(follow?6:3.4));c.t.lerp(gc.t,k);c.r+=(gc.r-c.r)*k;c.a+=(gc.a-c.a)*k;c.p+=(gc.p-c.p)*k;
   cam.position.set(c.t.x+c.r*Math.sin(c.p)*Math.sin(c.a),Math.max(.4,c.t.y+c.r*Math.cos(c.p)),c.t.z+c.r*Math.sin(c.p)*Math.cos(c.a));cam.lookAt(c.t);
-  renderer.render(scene,cam);frames++}
-placeSel();selBox.visible=false;window.__hideSel=()=>{selBox.visible=false};requestAnimationFrame(frame);window.__frames=()=>frames;
+  if(window.__vis!==false)renderer.render(scene,cam);frames++}
+placeSel();selBox.visible=false;window.__hideSel=()=>{selBox.visible=false};requestAnimationFrame(frame);window.__frames=()=>frames;__optimScene(T,scene,renderer,canvas);
 }
 
 /* ============ IHM ============ */
