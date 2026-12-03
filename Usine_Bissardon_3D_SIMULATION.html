@@ -152,6 +152,8 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
     <p class="note" style="margin:2px">Bande d'état : 10 dernières minutes, une case par tranche de 15 s. TRS = disponibilité × performance × qualité depuis le début du poste.</p>
     <div class="sect">Froid · températures<span class="frsrc demo" id="frSrc">DÉMO</span></div>
     <div class="card" id="frList"></div>
+    <div class="sect">Pasteurisateurs<span class="frsrc demo" id="paSrc">DÉMO</span></div>
+    <div class="card" id="paList" style="gap:2px;padding:6px"></div>
   </aside>
 
   <main class="stage" id="stage">
@@ -581,10 +583,10 @@ function frConnect(){const c=FR.cfg;if(!c||!c.hote)return;
   try{cli=mqtt.connect('wss://'+c.hote+':'+(c.port||8084)+'/mqtt',{username:c.user,password:c.mdp,reconnectPeriod:15000,connectTimeout:12000,clientId:'usine3d-'+Math.random().toString(16).slice(2,10)})}
   catch(_){FR.etat='Connexion impossible';FR.dirty=true;return}
   FR.cli=cli;
-  cli.on('connect',()=>{FR.etat='Connecté, en attente de Gen32…';FR.dirty=true;cli.subscribe([c.topic||'bissardon/gen32/etat',c.topicH||'bissardon/gen32/histo','bissardon/gen32/histo_long'])});
+  cli.on('connect',()=>{FR.etat='Connecté, en attente de Gen32…';FR.dirty=true;cli.subscribe([c.topic||'bissardon/gen32/etat',c.topicH||'bissardon/gen32/histo','bissardon/gen32/histo_long','bissardon/pasto/etat','bissardon/pasto/histo','bissardon/pasto/histo_long'])});
   cli.on('error',()=>{FR.etat=FR.mode==='live'?'Erreur de liaison, nouvelle tentative…':'Connexion bloquée dans cette vue : utilisez la « Version directe »';FR.dirty=true});
   cli.on('offline',()=>{if(FR.mode==='live'){FR.etat='Hors ligne, reconnexion…';FR.dirty=true}});
-  cli.on('message',(tp,msg)=>{let d;try{d=JSON.parse(new TextDecoder().decode(msg))}catch(_){return}
+  cli.on('message',(tp,msg)=>{let d;try{d=JSON.parse(new TextDecoder().decode(msg))}catch(_){return}if(String(tp).indexOf('bissardon/pasto/')===0){PA.msg(String(tp),d);return}
     if(d&&d.long)frLong(d);else if(d&&d.t0&&d.v)frHisto(d);else if(d&&d.points)frLive(d)})}
 /* statistiques et courbe */
 function frStats(f,s){const now=Date.now(),p=(FR.h[f.s1]||[]).filter(x=>x[0]>=now-86400000&&!frHS(x[1]));if(!p.length)return null;
@@ -610,7 +612,7 @@ function frDraw(svg,f,big){const W=svg.clientWidth||300,H=svg.clientHeight||150,
   svg.innerHTML=o}
 /* interface */
 FR.tip=f=>{const x=FR.v[f.s1];return `${f.nom} · ${x?frFmt(x.v):'—'} · ${FR_ST[frEtat(f)].t}`};
-FR.select=f=>{document.querySelector('.app').classList.remove('nosel');FR.sel=f;FR.dirty=FR.db=true;buildSyn();renderDetail();window.__placeFr&&window.__placeFr(f);FR.bigDraw()};
+FR.select=f=>{document.querySelector('.app').classList.remove('nosel');PA.sel=null;FR.sel=f;FR.dirty=FR.db=true;buildSyn();renderDetail();window.__placeFr&&window.__placeFr(f);FR.bigDraw()};
 FR.syn=()=>{const s=$('syn');s.innerHTML='';s.dataset.fr='1';$('synT').textContent='Synoptique · Froid';
   for(const f of FROIDS){const b=document.createElement('button');b.dataset.f=f.id;b.innerHTML=`<span>${f.nom}</span><span class="dot"></span>`;b.setAttribute('aria-pressed',f===FR.sel);
     b.onclick=()=>{window.__flyFr&&window.__flyFr(f);FR.select(f)};s.append(b)}FR.synUpd()};
@@ -682,7 +684,7 @@ function frGauge(f){const[a,b]=frSc(f),s=frSeuil(f),x=FR.v[f.s1],e_=frEtat(f),R=
   o+=lab(a,a)+lab(b,b)+(frOn(s.max)&&s.max>a&&s.max<b?lab(+s.max,s.max):'');
   o+=`<text x="${cx}" y="${cy-16}" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="29" font-weight="500" fill="${FR_COL[e_]}">${x?frFmt(x.v):'—'}</text><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11.5" fill="#47545c">${f.l1||'sonde 1 · régulation'}</text>`;
   return`<svg class="frg" viewBox="0 -14 220 138" role="img" aria-label="Jauge de température">${o}</svg>`}
-function deselect(){FR.sel=null;document.querySelector('.app').classList.add('nosel');window.__hideSel&&window.__hideSel()}
+function deselect(){FR.sel=null;PA.sel=null;document.querySelector('.app').classList.add('nosel');window.__hideSel&&window.__hideSel()}
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!document.querySelector('dialog[open]'))deselect()});
 FR.render2=()=>{const f=FR.sel,d=$('detail'),ae=document.activeElement;if(!FR.dirty&&d.dataset.fr===f.id)return;if(ae&&ae.tagName==='INPUT'&&d.contains(ae))return;
   FR.dirty=false;d.dataset.fr=f.id;const e_=frEtat(f),st=FR_ST[e_],s=frSeuil(f),x2=FR.v[f.s2],S_=frStats(f,s),al=FR.alarmes.filter(a=>frSats(f).includes(a.sat)),sa=frSats(f);
@@ -821,6 +823,132 @@ FR.render3=()=>{const f=FR.sel,d=$('detail');if(!FR.dirty&&d.dataset.fr===f.id)r
   $('frBigB').onclick=()=>FR.openBig('courbe');$('frRegB').onclick=()=>FR.openBig('reg');
   frDraw($('frCh'),f,false)};
 
+/* ============ PASTEURISATEURS : enregistreurs Eurotherm nanodac -> export PC XP (pasto_mqtt.py) -> MQTT, sinon démo ============ */
+const PA_L=[{id:'GL',nom:'Pasteurisateur Grande Ligne',court:'PASTO GL',ligne:'Grande Ligne',deb:3000},{id:'PL',nom:'Pasteurisateur Petite Ligne',court:'PASTO PL',ligne:'Petite Ligne',deb:1000},
+ {id:'TJ',nom:'Pasteurisateur Twist-Off Jus',court:'PASTO TO JUS',ligne:'Twist-Off Jus',deb:2400},{id:'TP',nom:'Pasteurisateur Twist-Off Purée',court:'PASTO TO PURÉE',ligne:'Twist-Off Purée',deb:1500}];
+const PA_CH=[{k:'tp',nom:'T° pasteurisation',u:'°C',d:1,col:'#c22b1c'},{k:'ec',nom:'Eau chaude 105',u:'°C',d:1,col:'#d9822b'},{k:'deb',nom:'Débit',u:'L/h',d:0,col:'#1f7fbf'},{k:'cuve',nom:'Cuve FIMER',u:'°C',d:1,col:'#2c7a4b'}];
+const PA_ST={prod:{t:'En production',c:'--st-run',g:['#0f3d25','#2c8a55']},arret:{t:'À l’arrêt',c:'--ink-3',g:['#2c3439','#5d6970']},alm:{t:'Sous le seuil',c:'--st-fault',g:['#5e0f0a','#d0342a']},old:{t:'Donnée figée',c:'--st-warn',g:['#4f3300','#b47300']}};
+const PA={sel:null,v:{},h:{},live:new Set(),pick:[],obj:{},dirty:true,db:false,etat:'',seuils:frLS('bis_pa_seuils',{})||{},
+ hl:{'7j':{step:1800000,ids:{}},'31j':{step:7200000,ids:{}},'365j':{step:86400000,ids:{}}}};
+const paSeuil=p=>Object.assign({tp:85,deb:300},PA.seuils[p.id]||{});
+const paCh=k=>PA_CH.find(c=>c.k===k);
+const paVal=(p,k)=>{const x=PA.v[p.id];return x&&x[k]?x[k].v:null};
+const paFmt=(v,k)=>{const c=paCh(k);if(v===undefined||v===null||!isFinite(v))return'—';return(c.d?(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}):fmt(v))+' '+c.u};
+function paEtat(p){const x=PA.v[p.id];if(!x||!x.tp)return'old';if(PA.live.has(p.id)&&Date.now()-x.tp.t>5*60000)return'old';const s=paSeuil(p),d=paVal(p,'deb');if(d!==null&&d<s.deb)return'arret';return x.tp.v<s.tp?'alm':'prod'}
+/* démo : production 5 h 30 - 20 h 30 avec arrêts courts, valeurs proches du relevé Data Reviewer (90,1 / 92,1 / 2 989 L/h / 86,6) */
+function paDemoVal(i,k,t){const p=PA_L[i],d=new Date(t),h=d.getHours()+d.getMinutes()/60,m=t/60000,on=h>=5.5+.25*i&&h<20.5-.25*i&&((m+i*47)%240)>20;
+ if(k==='deb')return on?Math.round(p.deb*(1+.006*Math.sin(m/3+i))):0;
+ if(k==='tp')return Math.round((on?90+.35*Math.sin(m/11+i)+.15*Math.sin(m/2.7):42+3*Math.sin(m/30+i))*10)/10;
+ if(k==='ec')return Math.round((on?92+.3*Math.sin(m/9+i*2):60+2*Math.sin(m/25))*10)/10;
+ return Math.round((on?86.6+.4*Math.sin(m/13+i):35+2*Math.sin(m/40+i))*10)/10}
+function paDemoInit(){const now=Date.now();PA_L.forEach((p,i)=>{if(PA.live.has(p.id))return;const H={},V={};
+  for(const c of PA_CH){const a=[];for(let t=now-86400000;t<=now;t+=120000)a.push([t,paDemoVal(i,c.k,t)]);H[c.k]=a;V[c.k]={v:paDemoVal(i,c.k,now),t:now}}PA.h[p.id]=H;PA.v[p.id]=V;
+  for(const[per,days]of[['7j',7],['31j',31],['365j',365]]){const step=PA.hl[per].step,n=Math.round(days*86400000/step),sub=Math.max(2,Math.min(12,Math.round(step/900000))),o={};
+   for(const c of PA_CH){const moy=[],mn=[],mx=[];for(let j=0;j<n;j++){const tc=now-(n-j)*step+step/2;let s=0,lo=1e9,hi=-1e9;
+     for(let q=0;q<sub;q++){const v=paDemoVal(i,c.k,tc-step/2+(q+.5)*step/sub);s+=v;if(v<lo)lo=v;if(v>hi)hi=v}moy.push([tc,Math.round(s/sub*10)/10]);mn.push([tc,lo]);mx.push([tc,hi])}o[c.k]={moy,min:mn,max:mx}}
+   PA.hl[per].ids[p.id]=o}});PA.dirty=PA.db=true}
+function paDemoTick(){const now=Date.now();PA_L.forEach((p,i)=>{if(PA.live.has(p.id)||!PA.h[p.id])return;
+  for(const c of PA_CH){const v=paDemoVal(i,c.k,now),h=PA.h[p.id][c.k];PA.v[p.id][c.k]={v,t:now};if(!h.length||now-h[h.length-1][0]>=120000){h.push([now,v]);while(h[0][0]<now-86400000)h.shift()}}});PA.dirty=PA.db=true}
+PA.msg=(tp,d)=>{if(!d)return;const known=id=>PA_L.some(p=>p.id===id);
+ const goLive=id=>{if(!PA.live.has(id)){PA.live.add(id);PA.h[id]={};PA.v[id]={};for(const per in PA.hl)delete PA.hl[per].ids[id]}};
+ if(/\/etat$/.test(tp)&&d.pastos){const t=frT(d.ts);if(!isFinite(t))return;
+  for(const id in d.pastos){if(!known(id))continue;goLive(id);const o=d.pastos[id]||{};
+   for(const c of PA_CH){if(o[c.k]===null||o[c.k]===undefined)continue;const v=+o[c.k];if(!isFinite(v))continue;PA.v[id][c.k]={v,t};
+    const h=PA.h[id][c.k]||(PA.h[id][c.k]=[]);if(!h.length||t>h[h.length-1][0])h.push([t,v]);while(h.length&&h[0][0]<Date.now()-90000000)h.shift()}}
+  PA.etat='Direct nanodac · mis à jour à '+String(d.ts||'').slice(11,16)}
+ else if(/\/histo$/.test(tp)&&d.pastos){const t0=frT(d.t0),st=(+d.pas_s||60)*1000;if(!isFinite(t0))return;
+  for(const id in d.pastos){if(!known(id))continue;goLive(id);for(const c of PA_CH){const a=(d.pastos[id]||{})[c.k];if(!Array.isArray(a))continue;
+   const mp=new Map((PA.h[id][c.k]||[]).map(x=>[x[0],x[1]]));a.forEach((v,j)=>{if(v!==null&&isFinite(+v))mp.set(t0+j*st,+v)});PA.h[id][c.k]=[...mp.entries()].sort((x,y)=>x[0]-y[0])}}}
+ else if(/\/histo_long$/.test(tp)&&d.series){for(const per in d.series){const S=d.series[per]||{},t0=frT(S.t0),st=(+S.pas_min||30)*60000;if(!isFinite(t0)||!PA.hl[per])continue;PA.hl[per].step=st;
+   for(const id in S.pastos||{}){if(!known(id))continue;goLive(id);const o={};
+    for(const c of PA_CH){const z=(S.pastos[id]||{})[c.k]||{},mk=a=>(Array.isArray(a)?a:[]).map((v,j)=>[t0+j*st+st/2,v]).filter(x=>x[1]!==null&&isFinite(+x[1])).map(x=>[x[0],+x[1]]);o[c.k]={moy:mk(z.moy),min:mk(z.min),max:mk(z.max)}}
+    PA.hl[per].ids[id]=o}}}
+ PA.dirty=PA.db=true};
+function paSeries(id,k,per){const P=FR_PER[per],now=Date.now(),t0=now-P.ms,H=PA.hl[per],L=P.long&&H&&H.ids[id]&&H.ids[id][k];
+ if(L&&L.moy.length)return{moy:L.moy.filter(x=>x[0]>=t0),min:L.min.filter(x=>x[0]>=t0),gap:H.step*2.5,long:1};
+ return{moy:((PA.h[id]||{})[k]||[]).filter(x=>x[0]>=t0),min:null,gap:per==='1h'?300000:900000,manque:!!P.long}}
+function paStats(p){const now=Date.now(),a=PA.h[p.id]||{},tp=(a.tp||[]).filter(x=>x[0]>=now-86400000),db=new Map((a.deb||[]).map(x=>[x[0],x[1]])),s=paSeuil(p);
+ let n=0,sum=0,mn=1e9,mx=-1e9,sous=0,prod=0,vol=0;
+ for(let i=0;i<tp.length;i++){const[t,v]=tp[i],dt=i<tp.length-1?Math.min(tp[i+1][0]-t,600000):0,d=db.has(t)?db.get(t):null,on=d===null||d>=s.deb;if(!on)continue;
+  n++;sum+=v;if(v<mn)mn=v;if(v>mx)mx=v;if(v<s.tp)sous+=dt;prod+=dt;if(d!==null)vol+=d*dt/3600000}
+ return n?{mn,mx,my:sum/n,sous:Math.round(sous/60000),prod:prod/3600000,vol}:null}
+function paSpark(p){const now=Date.now(),t0=now-86400000,a0=((PA.h[p.id]||{}).tp||[]).filter(x=>x[0]>=t0),k=Math.max(1,Math.ceil(a0.length/200)),a=a0.filter((x,i)=>i%k===0);if(a.length<2)return'';
+ let lo=1e9,hi=-1e9;for(const x of a){if(x[1]<lo)lo=x[1];if(x[1]>hi)hi=x[1]}if(hi-lo<1){hi+=.5;lo-=.5}
+ return a.map((x,i)=>(i?'L':'M')+((x[0]-t0)/86400000*84).toFixed(1)+','+(2+18*(hi-x[1])/(hi-lo)).toFixed(1)).join('')}
+function paDraw(svg,p,per,big){const W=svg.clientWidth||300,H=svg.clientHeight||150,P=FR_PER[per],now=Date.now(),t0=now-P.ms,s=paSeuil(p),fs=big?12:10.5;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const ser=['tp','ec','cuve'].map(k=>Object.assign({c:paCh(k)},paSeries(p.id,k,per))).filter(z=>z.moy.length>1),db=paSeries(p.id,'deb',per),st=big?$('frBigStat'):null;
+ if(!ser.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="#66737b">Pas de mesure sur cette période</text>`;if(st)st.textContent='';return}
+ let lo=s.tp,hi=s.tp;for(const z of ser){for(const x of z.moy){if(x[1]<lo)lo=x[1];if(x[1]>hi)hi=x[1]}if(z.min)for(const x of z.min){if(x[1]<lo)lo=x[1];if(x[1]>hi)hi=x[1]}}
+ const pad=Math.max(1,(hi-lo)*.08);lo-=pad;hi+=pad;
+ const m={l:big?48:34,r:big?12:6,t:big?28:8,b:big?24:16},hT=big?(H-m.t-m.b)*.62:H-m.t-m.b,X=t=>m.l+(W-m.l-m.r)*(t-t0)/P.ms,Y=v=>m.t+hT*(hi-v)/(hi-lo);
+ const path=(a,gap,Yf)=>{let d='',pt=0;for(const[t,v]of a){d+=(d&&t-pt<=gap?'L':'M')+X(t).toFixed(1)+','+Yf(v).toFixed(1);pt=t}return d};
+ let o='';const ny=big?4:3;
+ for(let i=0;i<=ny;i++){const v=lo+(hi-lo)*i/ny,y=Y(v).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#d5dade"/><text x="${m.l-4}" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="#66737b">${v.toFixed(0)}</text>`}
+ for(const[t,l]of frTicks(t0,now,per,W)){const x=X(t).toFixed(1);o+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="#e1e5e7"/><text x="${x}" y="${H-5}" text-anchor="middle" font-size="${fs}" fill="#66737b">${l}</text>`}
+ const ys=Y(s.tp).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${ys}" y2="${ys}" stroke="#c22b1c" stroke-dasharray="5 4"/>`+(big?`<text x="${W-m.r-3}" y="${(+ys-4).toFixed(1)}" text-anchor="end" font-size="12" fill="#c22b1c">seuil pasteurisation ${s.tp} °C</text>`:'');
+ for(const z of ser){if(z.min&&z.c.k==='tp')o+=`<path d="${path(z.min,z.gap,Y)}" fill="none" stroke="${z.c.col}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8"/>`;
+  o+=`<path d="${path(z.moy,z.gap,Y)}" fill="none" stroke="${z.c.col}" stroke-width="${z.c.k==='tp'?2.4:1.6}" stroke-linejoin="round"/>`}
+ if(big){const yb=m.t+hT+30,hB=H-m.b-yb;let dm=100;for(const x of db.moy)if(x[1]>dm)dm=x[1];dm*=1.12;const YD=v=>yb+hB*(1-v/dm);
+  for(const f of[0,.5,1]){const y=YD(dm*f).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#d5dade"/><text x="${m.l-4}" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#66737b">${fmt(dm*f)}</text>`}
+  o+=`<text x="${m.l}" y="${(yb-8).toFixed(1)}" font-size="12.5" fill="#1f7fbf">Débit (L/h)</text>`;
+  if(db.moy.length>1)o+=`<path d="${path(db.moy,db.gap,YD)}" fill="none" stroke="#1f7fbf" stroke-width="1.8"/>`;
+  let lx=m.l;for(const z of ser){const t=z.c.nom+(z.long?' (moyenne)':'');o+=`<line x1="${lx}" x2="${lx+20}" y1="13" y2="13" stroke="${z.c.col}" stroke-width="2.4"/><text x="${lx+26}" y="17" font-size="12.5" fill="#47545c">${t}</text>`;lx+=36+t.length*6.4}
+  if(ser.some(z=>z.min))o+=`<text x="${lx}" y="17" font-size="12.5" fill="#47545c">╍ minimum T° pasto</text>`;
+  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="${(yb-8).toFixed(1)}" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`}
+ svg.innerHTML=o;
+ if(st){const a=ser.find(z=>z.c.k==='tp');if(!a){st.textContent='';return}let mn=1e9,mx=-1e9,sm=0;for(const x of a.moy){if(x[1]<mn)mn=x[1];if(x[1]>mx)mx=x[1];sm+=x[1]}if(a.min)for(const x of a.min)if(x[1]<mn)mn=x[1];
+  const n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});st.textContent=`${p.court} · T° pasteurisation sur la période (arrêts compris) : min ${n1(mn)} · moy. ${n1(sm/a.moy.length)} · max ${n1(mx)} °C`}}
+PA.tip=id=>{const p=PA_L.find(x=>x.id===id);return p.court+' · T° pasto '+paFmt(paVal(p,'tp'),'tp')+' · '+PA_ST[paEtat(p)].t};
+PA.select=p=>{if(!p)return;document.querySelector('.app').classList.remove('nosel');FR.sel=null;PA.sel=p;PA.dirty=PA.db=true;buildSyn();renderDetail();window.__placePa&&window.__placePa(p.id);PA.bigDraw()};
+PA.syn=()=>{const s=$('syn');s.innerHTML='';delete s.dataset.fr;$('synT').textContent='Synoptique · Pasteurisateurs';
+ for(const p of PA_L){const b=document.createElement('button');b.dataset.pa=p.id;b.innerHTML=`<span>${p.nom}</span><span class="dot"></span>`;b.setAttribute('aria-pressed',p===PA.sel);
+  b.onclick=()=>{window.__flyPa&&window.__flyPa(p.id);PA.select(p)};s.append(b)}PA.synUpd()};
+PA.synUpd=()=>{[...$('syn').children].forEach(b=>{const p=PA_L.find(x=>x.id===b.dataset.pa);if(!p)return;const d=b.querySelector('.dot');d.style.setProperty('--st',`var(${PA_ST[paEtat(p)].c})`);d.textContent=paFmt(paVal(p,'tp'),'tp')})};
+PA.render=()=>{const p=PA.sel,d=$('detail'),ae=document.activeElement;if(!PA.dirty&&d.dataset.pa===p.id)return;if(ae&&ae.tagName==='INPUT'&&d.contains(ae))return;
+ PA.dirty=false;d.dataset.pa=p.id;delete d.dataset.fr;
+ const e_=paEtat(p),st=PA_ST[e_],s=paSeuil(p),S_=paStats(p),live=PA.live.has(p.id),x=(PA.v[p.id]||{}).tp,
+  n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}),hh=v=>Math.floor(v)+' h '+String(Math.round((v%1)*60)).padStart(2,'0');
+ d.innerHTML=`<div class="row"><span class="t">${p.nom}</span><span class="pill" style="--st:var(${st.c})">${st.t}</span></div>
+ <div class="sub">${p.ligne} · ${live?'enregistreur Eurotherm nanodac, en direct':'pas encore relié : valeurs de démonstration'}</div>
+ <div class="kv" style="grid-template-columns:1fr 1fr">${PA_CH.map(c=>`<div><span>${c.nom.toUpperCase()}</span><b class="frbig" style="color:${c.k==='tp'?`var(${st.c})`:'var(--ink)'}" data-c="${c.k}"></b></div>`).join('')}</div>
+ <svg class="frch" id="paCh" role="img" aria-label="Courbes des températures sur 24 heures"></svg>
+ <div class="kv k4"><div><span>MIN 24 H</span><b data-mn></b></div><div><span>MOY.</span><b data-my></b></div><div><span>MAX</span><b data-mx></b></div><div><span>SOUS SEUIL</span><b data-ss></b></div></div>
+ <div class="kv" style="grid-template-columns:1fr 1fr"><div><span>EN PRODUCTION 24 H</span><b data-pr></b></div><div><span>VOLUME PASTEURISÉ 24 H</span><b data-vo></b></div></div>
+ <div class="frs"><label>Seuil T° pasto °C<input id="paMin" type="number" step="0.5" inputmode="decimal"></label><label>Débit mini L/h<input id="paDeb" type="number" step="50" inputmode="decimal"></label><button id="paOk">Appliquer</button></div>
+ <div class="note">Seuils de cette page, à valider par la qualité. Sous le débit mini, le pasteurisateur est considéré à l'arrêt : pas d'alarme. Statistiques calculées en production uniquement.</div>
+ <div class="note" data-last></div>
+ <button class="act" id="paBigB">Courbes plein écran</button><button class="act" id="paCsv">Copier les données 24 h (CSV)</button>`;
+ const q=k=>d.querySelector(`[data-${k}]`);for(const c of PA_CH)d.querySelector(`[data-c="${c.k}"]`).textContent=paFmt(paVal(p,c.k),c.k);
+ q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('ss').textContent=S_?S_.sous+' min':'—';
+ q('pr').textContent=S_?hh(S_.prod):'—';q('vo').textContent=S_?fmt(S_.vol)+' L':'—';
+ q('last').textContent=live?(x?'Dernière mesure : '+new Date(x.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+PA.etat:'Pas encore de mesure reçue'):'Démo : valeurs simulées. Le direct arrivera avec l’export automatique du PC XP (pasto_mqtt.py).';
+ $('paMin').value=s.tp;$('paDeb').value=s.deb;
+ $('paOk').onclick=()=>{const a=parseFloat($('paMin').value),b=parseFloat($('paDeb').value);PA.seuils[p.id]={tp:isFinite(a)?a:85,deb:isFinite(b)?b:300};frSS('bis_pa_seuils',PA.seuils);PA.dirty=PA.db=true;PA.render();PA.bigDraw()};
+ $('paBigB').onclick=PA.openBig;$('paCsv').onclick=()=>PA.csv($('paCsv'));
+ paDraw($('paCh'),p,'24h',false)};
+PA.csv=btn=>{const p=PA.sel;if(!p||!btn)return;const now=Date.now(),a=PA.h[p.id]||{},M_=k=>new Map((a[k]||[]).map(x=>[x[0],x[1]])),me=M_('ec'),md=M_('deb'),mc=M_('cuve');
+ const L=['Horodatage;T° pasteurisation (°C);Eau chaude 105 (°C);Débit (L/h);Cuve FIMER (°C)'];
+ for(const[t,v]of(a.tp||[]))if(t>=now-86400000)L.push([new Date(t).toLocaleString('fr-FR'),v,me.get(t),md.get(t),mc.get(t)].map(z=>z===undefined||z===null?'':String(z).replace('.',',')).join(';'));
+ const ok=()=>{btn.textContent='Copié : collez dans Excel'},ko=()=>{btn.textContent='Copie bloquée dans cette vue'};
+ try{navigator.clipboard.writeText(L.join('\r\n')).then(ok,ko)}catch(_){ko()}
+ setTimeout(()=>{btn.textContent='Copier les données 24 h (CSV)'},2500)};
+PA.openBig=()=>{$('frBig').hidden=false;PA.db=true;PA.bigDraw()};
+PA.bigDraw=()=>{const b=$('frBig');if(!b||b.hidden||!PA.sel)return;PA.db=false;$('frBigT').textContent=PA.sel.nom+' · courbes';$('frPerL').hidden=false;$('frBigStat').hidden=false;$('frReg').hidden=true;$('frBigS').style.display='';
+ paDraw($('frBigS'),PA.sel,FR.per,true)};
+PA.hud=()=>{const L=$('paList');if(!L)return;
+ if(!L.dataset.ok){L.dataset.ok='1';L.innerHTML=PA_L.map(p=>`<button class="frrow" data-pa="${p.id}" aria-pressed="false"><span class="frn">${p.court}<small>${p.ligne}</small></span><span class="frv" data-v>—</span><span class="frn"><small data-d></small></span><svg class="frsp" viewBox="0 0 84 22" preserveAspectRatio="none" aria-hidden="true"><path data-s></path></svg></button>`).join('')+'<div class="frfoot"><span id="paEtat" class="note"></span></div>';
+  L.querySelectorAll('.frrow').forEach(b=>b.onclick=()=>{const p=PA_L.find(x=>x.id===b.dataset.pa);window.__flyPa&&window.__flyPa(p.id);PA.select(p)})}
+ const bk=String(Math.floor(Date.now()/30000));
+ for(const p of PA_L){const b=L.querySelector(`[data-pa="${p.id}"]`),e_=paEtat(p),st=PA_ST[e_];b.style.setProperty('--st',`var(${st.c})`);
+  b.querySelector('[data-v]').textContent=paFmt(paVal(p,'tp'),'tp');b.querySelector('[data-d]').textContent=st.t+' · '+paFmt(paVal(p,'deb'),'deb')+(PA.live.has(p.id)?'':' · démo');
+  if(b.dataset.b!==bk||PA.db){b.dataset.b=bk;b.querySelector('[data-s]').setAttribute('d',paSpark(p))}b.classList.toggle('alm',e_==='alm');b.setAttribute('aria-pressed',PA.sel===p)}
+ $('paEtat').textContent=PA.live.size?PA.etat+(PA.live.size<PA_L.length?' · les autres pasteurisateurs restent en démo':''):'Démo : en attente de l’export automatique du PC XP.';
+ const sb=$('paSrc');sb.textContent=PA.live.size?'DIRECT':'DÉMO';sb.className='frsrc '+(PA.live.size?'live':'demo');
+ if(PA.sel)PA.synUpd();if(PA.db)PA.bigDraw()};
+$('frPer').addEventListener('change',()=>{FR.per=$('frPer').value;PA.db=true;PA.bigDraw()});
+paDemoInit();setInterval(paDemoTick,30000);
+
 /* ============ SCÈNE 3D ============ */
 let selected=LIGNES[0].m.rem;
 function initScene(){
@@ -870,7 +998,7 @@ for(const r of ROOMS){const[n,x0,x1,y0,y1,col,sz]=r,c=W3([(x0+x1)/2,(y0+y1)/2]),
   wallSeg(x0,y0,x1,y0);wallSeg(x0,y1,x1,y1);wallSeg(x0,y0,x0,y1);wallSeg(x1,y0,x1,y1);
   const tw=Math.min(wd*.92,sz===2?wd*.92:12),lb=new T.Mesh(new T.PlaneGeometry(tw,tw/7),new T.MeshBasicMaterial({map:txtTex([{t:n,s:n.length>16?74:90,y:.52}],896,128,{fg:'#4b5a62'}),transparent:true,depthWrite:false}));
   lb.rotation.x=-Math.PI/2;lb.position.set(c.x,.03,y0<500&&sz!==2?(y0+40-800)*S:c.z);scene.add(lb)}
-for(const s of [[w(790,0)[0],w(895,0)[0]],[w(1035,0)[0],w(1160,0)[0]],[w(1280,0)[0],e(315,0)[0]]])wallSeg(s[0],435,s[1],435);
+for(const s of [[w(790,0)[0],w(895,0)[0]],[w(1035,0)[0],w(1135,0)[0]],[w(1280,0)[0],e(315,0)[0]]])wallSeg(s[0],435,s[1],435);
 for(const[x0,x1,y0,y1,col]of[[w(35,0)[0],w(155,0)[0],1335,1530,0xa9b1b4],[e(850,0)[0],e(998,0)[0],922,1200,0xa9b1b4],[e(315,0)[0],e(1240,0)[0],1330,2020,0x9da5a8]]){const c=W3([(x0+x1)/2,(y0+y1)/2]);const f=new T.Mesh(new T.PlaneGeometry((x1-x0)*S,(y1-y0)*S),new T.MeshStandardMaterial({color:col,roughness:.9}));f.rotation.x=-Math.PI/2;f.position.set(c.x,.004,c.z);f.receiveShadow=true;scene.add(f)}
 {const lab=new T.Mesh(new T.PlaneGeometry(11,1.6),new T.MeshBasicMaterial({map:txtTex([{t:'RÉCEPTION FRUITS',s:90,y:.52}],896,128,{fg:'#f1f3f4'}),transparent:true,depthWrite:false}));lab.rotation.x=-Math.PI/2;lab.position.set(BINC.x+9,.02,BIN_S+4);scene.add(lab);
  const yl=new T.MeshBasicMaterial({color:0xe2b21a});for(const dx of[-1.8,1.8]){const m=new T.Mesh(new T.PlaneGeometry(.12,TRUCK_Z0-BIN_S),yl);m.rotation.x=-Math.PI/2;m.position.set(BINC.x+dx,.012,(TRUCK_Z0+BIN_S)/2);scene.add(m)}}
@@ -1085,7 +1213,8 @@ for(const l of LIGNES){
   l.caseGeo=new T.BoxGeometry(l.cw,.3,l.cd);const o=new T.Object3D();
   l.g=bottleSet(l,420,true);l.eg=bottleSet(l,680,false);l.fx=bottleSet(l,40,true);l.tb=bottleSet(l,110,true);
   l.rack3d=new T.InstancedMesh(new T.BoxGeometry(1,1.5,1.05),M.card,15);l.rack3d.castShadow=true;for(let i=0;i<15;i++){const q=rackPos(l,i);o.position.set(q.x,q.y+.86,q.z);o.updateMatrix();l.rack3d.setMatrixAt(i,o.matrix)}l.rack3d.count=l.rack;scene.add(l.rack3d);
-  const sp=new T.Sprite(new T.SpriteMaterial({map:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#1d272d',fg:'#f1f3f4'})}));sp.scale.set(5.4,.9,1);sp.position.set(l.fim.mid.x,l.id==='TP'?5.9:4.8,l.fim.mid.z);scene.add(sp);l.sign=sp;
+  l.signTex={g:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#1d272d',fg:'#f1f3f4'}),v:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#2c7a4b',fg:'#f1f3f4'}),r:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#c22b1c',fg:'#f1f3f4'})};
+  const sp=new T.Sprite(new T.SpriteMaterial({map:l.signTex.g}));sp.scale.set(5.4,.9,1);sp.position.set(l.fim.mid.x,l.id==='TP'?5.9:4.8,l.fim.mid.z);scene.add(sp);l.sign=sp;
 }
 /* postes de fin de ligne */
 const pxMat=std(0x4d5f6c,0,.7);
@@ -1421,11 +1550,23 @@ const selBox=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),ne
   for(let i=0;i<=8;i++)box(i%2?.08:.15,.014,.014,M.dark,.2,.5+i*2.25/8,0,th,false);
   const hp=new T.Mesh(new T.BoxGeometry(.6,3.1,.6),M.hit);hp.position.y=1.55;hp.userData.fr=f;th.add(hp);FR.pick.push(hp);
   f.th={fill,mat};
-  const cv=document.createElement('canvas');cv.width=640;cv.height=250;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
-  f.sp.material.map=tx;f.sp.material.needsUpdate=true;f.sp.position.y=4.1;f.cv=cv;f.tx=tx;f.key=''}
+  const cv=document.createElement('canvas');cv.width=580;cv.height=180;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
+  f.sp.material.map=tx;f.sp.material.needsUpdate=true;f.sp.center.set(.5,0);f.sp.position.y=3.0;f.cv=cv;f.tx=tx;f.key='';
+  const stem=new T.Mesh(new T.CylinderGeometry(.035,.035,3.0,8),new T.MeshBasicMaterial({color:0x1f64a8}));stem.position.set(f.sp.position.x,1.5,f.sp.position.z);scene.add(stem);
+  const foot=new T.Mesh(new T.CylinderGeometry(.22,.22,.03,20),stem.material);foot.position.set(f.sp.position.x,.05,f.sp.position.z);scene.add(foot);f.stem=stem}
  FR.draw3d=now=>{const bk=Math.floor(Date.now()/30000);
   for(const f of FROIDS){if(!f.sp||!f.th)continue;const e_=frEtat(f),st=FR_ST[e_],x=FR.v[f.s1],x2=FR.v[f.s2],s=frSeuil(f),[a,b]=frSc(f),txt=x?frFmt(x.v):'—',key=e_+'|'+txt+'|'+bk+'|'+s.max;
-   if(key!==f.key){f.key=key;const g=f.cv.getContext('2d'),W=640,H=250,gr=FR_GRAD[e_];g.clearRect(0,0,W,H);
+   if(key!==f.key){f.key=key;const g=f.cv.getContext('2d'),W=580,H=180,gr=FR_GRAD[e_];g.clearRect(0,0,W,H);
+     g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=14;g.shadowOffsetY=4;const lh=g.createLinearGradient(0,0,W,0);lh.addColorStop(0,gr[0]);lh.addColorStop(1,gr[1]);g.fillStyle=lh;rr(g,10,8,W-20,H-26,30);g.fill();
+     g.beginPath();g.moveTo(W/2-18,H-19);g.lineTo(W/2+18,H-19);g.lineTo(W/2,H-3);g.fill();g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
+     g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=2;rr(g,10,8,W-20,H-26,30);g.stroke();
+     g.fillStyle=e_==='ok'?'#8fd3ff':'#ffffff';g.beginPath();g.arc(50,50,11,0,7);g.fill();
+     g.textBaseline='middle';g.textAlign='left';g.fillStyle='rgba(255,255,255,.9)';g.font='600 34px '+FT;g.fillText(f.court,74,51);
+     if(e_!=='ok'){g.textAlign='right';g.font='700 28px '+FT;g.fillText(st.t.toUpperCase(),W-40,51);g.textAlign='left'}
+     g.fillStyle='#fff';g.font='500 68px "IBM Plex Mono",ui-monospace,Menlo,monospace';g.fillText(txt,34,118);
+     g.textAlign='right';g.fillStyle='rgba(255,255,255,.78)';g.font='500 24px '+FT;g.fillText(frOn(s.max)?'seuil '+frFmt(+s.max):'',W-36,122);g.textAlign='left';
+     f.tx.needsUpdate=true;if(f.stem)f.stem.material.color.setHex(st.hex);
+     if(0){
      const lg=g.createLinearGradient(0,0,W,H);lg.addColorStop(0,gr[0]);lg.addColorStop(1,gr[1]);g.fillStyle=lg;rr(g,6,6,W-12,H-12,26);g.fill();
      g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;rr(g,6,6,W-12,H-12,26);g.stroke();
      g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle='rgba(255,255,255,.85)';g.font='600 38px '+FT;g.fillText(f.court,34,58);
@@ -1433,12 +1574,120 @@ const selBox=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),ne
      g.fillStyle='#fff';g.font='500 96px "IBM Plex Mono",ui-monospace,Menlo,monospace';g.fillText(txt,30,158);
      g.fillStyle='rgba(255,255,255,.82)';g.font='500 28px '+FT;
      g.fillText((frOn(s.max)?'seuil haut '+frFmt(+s.max):'pas de seuil')+(x2&&!frHS(x2.v)?'   ·   '+(f.l2?'sat. 6 ':'sonde 2 ')+frFmt(x2.v):''),34,220);
-     f.tx.needsUpdate=true;f.ov.material.color.setHex(st.hex);f.ln.material.color.setHex(e_==='ok'?0x1f64a8:st.hex);f.th.mat.color.setHex(st.hex);f.th.mat.emissive.setHex(st.hex)}
+     }f.ov.material.color.setHex(st.hex);f.ln.material.color.setHex(e_==='ok'?0x1f64a8:st.hex);f.th.mat.color.setHex(st.hex);f.th.mat.emissive.setHex(st.hex)}
    const lev=x&&!frHS(x.v)?(clamp(x.v,a,b)-a)/(b-a):0,hgt=Math.max(.03,lev*2.3),F=f.th.fill;F.scale.y+=(hgt-F.scale.y)*.08;F.position.y=.45+F.scale.y/2;
    f.th.mat.emissiveIntensity=e_==='alm'?(Math.sin(now/260)>0?1.4:.3):.55;
    f.ov.material.opacity=e_==='alm'?(Math.sin(now/260)>0?.42:.18):e_==='ok'?.2:.3;
-   const kk=clamp(cam.position.distanceTo(f.sp.position)/30,1,2.8);f.sp.scale.set(4.2*kk,1.64*kk,1)}};
+   const kk=clamp(cam.position.distanceTo(f.sp.position)/30,1,2.1);f.sp.scale.set(4.5*kk,1.4*kk,1)}};
 }
+
+/* ===== PASTEURISATEURS FLASH (d'après photos terrain) : skid inox, échangeur à plaques SPX, chambreur, cuve tampon, pompe, armoire,
+   tuyauteries aériennes produit (aller + retour) vers la soutireuse FIMER de chaque ligne, eau chaude calorifugée vers le mur ===== */
+function buildPastos(){
+ const insul=std(0x17191b,0,.85),red=std(0xc8102e,.1,.4),grn=std(0x25c463,.1,.4),yelP=std(0xf0b400,.1,.45),blueT=std(0x2a6fd1,.2,.4),paper=std(0xf4f4f0,0,.9),
+  beacon=new T.MeshStandardMaterial({color:0xff2a14,emissive:0xff2a14,emissiveIntensity:.7,transparent:true,opacity:.85,roughness:.2}),UP=new T.Vector3(0,1,0),HANG=6.2;
+ const seg=(par,a,b,r,mat)=>{const d=new T.Vector3().subVectors(b,a),L=d.length();if(L<.01)return;const m=cast(new T.Mesh(new T.CylinderGeometry(r,r,L,12),mat));m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());par.add(m)};
+ const pipeL=(par,pts,r,mat)=>{const P=pts.map(p=>p.isVector3?p:new T.Vector3(...p));for(let i=1;i<P.length;i++)seg(par,P[i-1],P[i],r,mat);
+   for(let i=1;i<P.length-1;i++){const s=new T.Mesh(new T.SphereGeometry(r*1.15,12,8),mat);s.position.copy(P[i]);par.add(s)}return P};
+ const aerien=(pts,r,mat)=>pipeL(scene,pts,r,mat);
+ /* échangeur à plaques : bâti fixe, paquet de plaques, plateau de serrage, barres porteuse et guide, colonne, tirants, piquages */
+ const hx=(g,x,z,h)=>{const s=new T.Group();s.position.set(x,.24,z);g.add(s);
+   box(.12,h,.78,M.inox,-.5,h/2,0,s);box(.62,h-.16,.66,M.inoxB,-.12,h/2,0,s);for(let i=0;i<15;i++)box(.012,h-.12,.68,M.inox,-.42+i*.043,h/2,0,s,false);
+   box(.09,h-.04,.74,M.inox,.24,h/2,0,s);box(1.45,.09,.09,M.inox,.12,h+.03,0,s);box(1.45,.07,.07,M.inox,.12,.1,0,s);box(.1,h+.08,.1,M.inox,.82,(h+.08)/2,0,s);
+   for(const y of[.25,h-.2])for(const zz of[-.42,.42]){const b=cyl(.02,.02,.95,M.inoxB,-.08,y,zz,s,8);b.rotation.z=Math.PI/2;for(const xx of[-.57,.3])cyl(.035,.035,.04,M.inoxB,xx,y,zz,s,6).rotation.z=Math.PI/2}
+   for(const y of[.38,h-.38])for(const zz of[-.2,.2]){const n=cyl(.05,.05,.22,M.inox,-.65,y,zz,s,12);n.rotation.z=Math.PI/2;const f=cyl(.075,.075,.03,M.inoxB,-.75,y,zz,s,14);f.rotation.z=Math.PI/2}
+   plate('SPX',.42,'#e9ecee','#003a70',s,-.561,h-.12,0,-Math.PI/2);
+   tag(s,'Échangeur à plaques SPX (chauffage, chambrage, refroidissement)',1.5,h,.8);return s};
+ const vtank=(g,x,z,r,h,legH,cone)=>{const t=new T.Group();t.position.set(x,0,z);g.add(t);
+   for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.4;box(.06,legH+.1,.06,M.inoxB,Math.cos(a)*r*.85,(legH+.1)/2,Math.sin(a)*r*.85,t);cyl(.05,.05,.02,M.black,Math.cos(a)*r*.85,.01,Math.sin(a)*r*.85,t,10)}
+   const y0=legH+(cone?.3:0);if(cone)cyl(r,.1,.3,M.inox,0,legH+.15,0,t,28);else cyl(r,r,.04,M.inoxB,0,legH,0,t,28);
+   cyl(r,r,h,M.inox,0,y0+h/2,0,t,32);const d=cast(new T.Mesh(new T.SphereGeometry(r,28,10,0,Math.PI*2,0,Math.PI/2),M.inox));d.position.y=y0+h;d.scale.y=.32;t.add(d);
+   const rg=new T.Mesh(new T.TorusGeometry(r+.005,.018,6,40),M.inoxB);rg.rotation.x=Math.PI/2;rg.position.y=y0+h;t.add(rg);
+   cyl(.11,.11,.08,M.inoxB,r*.35,y0+h+r*.28,0,t,16);cyl(.12,.12,.02,M.inox,r*.35,y0+h+r*.28+.05,0,t,16);cyl(.025,.025,.4,M.inoxB,-r*.4,y0+h+r*.28,.1,t,8);
+   cyl(.04,.04,.35,M.inox,0,legH-.05,0,t,10);const lv=cyl(.03,.03,h*.8,M.guard,r+.04,y0+h/2,0,t,8);
+   tag(t,'Cuve tampon du pasteurisateur',r*2,y0+h+r*.4,r*2);return t};
+ const htank=(g,x,z,r,L)=>{const t=new T.Group();t.position.set(x,0,z);g.add(t);const cy_=r+.28;
+   const s=cyl(r,r,L,M.inox,0,cy_,0,t,28);s.rotation.z=Math.PI/2;
+   for(const sx of[-1,1]){const e_=cast(new T.Mesh(new T.SphereGeometry(r,24,10,0,Math.PI*2,0,Math.PI/2),M.inox));e_.rotation.z=-sx*Math.PI/2;e_.position.set(sx*L/2,cy_,0);e_.scale.y=.3;t.add(e_);
+     box(.08,cy_-.05,r*1.4,M.inoxB,sx*(L/2-.2),(cy_-.05)/2,0,t)}
+   cyl(.03,.03,.3,M.inoxB,0,cy_+r+.12,0,t,8);cyl(.05,.05,.06,M.inoxB,L*.3,cy_+r+.02,0,t,10);
+   tag(t,'Cuve horizontale (eau chaude / tampon)',L+r,cy_+r,r*2);return t};
+ const pump=(g,x,z)=>{const p=new T.Group();p.position.set(x,0,z);g.add(p);box(.6,.05,.26,M.inoxB,0,.26,0,p);for(const sx of[-.25,.25])box(.04,.24,.2,M.inoxB,sx,.12,0,p);
+   const mo=cyl(.11,.11,.36,M.inox,-.08,.42,0,p,16);mo.rotation.z=Math.PI/2;for(let i=0;i<6;i++){const f=cyl(.115,.115,.01,M.inoxB,-.2+i*.05,.42,0,p,16);f.rotation.z=Math.PI/2}
+   const vo=cyl(.13,.13,.08,M.inox,.17,.42,0,p,20);vo.rotation.z=Math.PI/2;cyl(.035,.035,.2,M.inox,.2,.58,0,p,10);const inl=cyl(.04,.04,.16,M.inox,.29,.42,0,p,10);inl.rotation.z=Math.PI/2;
+   box(.12,.1,.1,M.dark,-.08,.56,0,p);tag(p,'Pompe centrifuge inox',.6,.6,.3);return p};
+ const debit=(g,x,z,y0,y1)=>{const c=new T.Group();c.position.set(x,0,z);g.add(c);cyl(.04,.04,y1-y0,M.inox,0,(y0+y1)/2,0,c,12);const ym=(y0+y1)/2;
+   cyl(.075,.075,.24,M.inoxB,0,ym,0,c,16);box(.1,.15,.1,blueT,0,ym+.21,.06,c);const hd=cyl(.075,.075,.05,std(0xeef1f2,.1,.4),0,ym+.34,.06,c,18);hd.rotation.x=Math.PI/2;
+   tag(c,'Débitmètre électromagnétique',.25,y1,.25)};
+ const mano=(g,x,y,z)=>{const m=cyl(.05,.05,.025,std(0xf4f4f4,.1,.4),x,y,z,g,16);m.rotation.x=Math.PI/2;cyl(.012,.012,.1,M.inoxB,x,y-.07,z-.02,g,6)};
+ const chambreur=(g,x,z,len,n,y0,dy)=>{const c=new T.Group();c.position.set(x,0,z);g.add(c);
+   for(let i=0;i<n;i++){const t=cyl(.032,.032,len,M.inox,0,y0+i*dy,0,c,10);t.rotation.z=Math.PI/2;
+     if(i<n-1){const sx=i%2?-1:1,e_=new T.Mesh(new T.TorusGeometry(dy/2,.032,8,12,Math.PI),M.inox);e_.position.set(sx*len/2,y0+i*dy+dy/2,0);e_.rotation.z=-sx*Math.PI/2;c.add(e_)}}
+   for(const sx of[-1,1])box(.04,y0+n*dy,.04,M.inoxB,sx*(len/2-.15),(y0+n*dy)/2,-.07,c);
+   tag(c,'Chambreur (tube de maintien à température)',len+.2,y0+n*dy,.2)};
+ const armoire=(g,x,z,w_,h,d,legH,o)=>{const a=new T.Group();a.position.set(x,0,z);g.add(a);
+   if(legH>0){for(const sx of[-1,1])for(const sz of[-1,1])box(.05,legH,.05,M.inoxB,sx*(w_/2-.05),legH/2,sz*(d/2-.05),a);box(w_-.06,.04,d-.06,M.inoxB,0,legH*.3,0,a)}
+   else for(const sx of[-1,1])for(const sz of[-1,1])cyl(.03,.03,.18,M.inoxB,sx*(w_/2-.06),.09,sz*(d/2-.06),a,8);
+   const b0=Math.max(legH,.18),yc=b0+h/2,fz=d/2;
+   box(w_,h,d,M.inox,0,yc,0,a);box(w_+.04,.05,d+.06,M.inoxB,0,b0+h+.025,0,a);box(.008,h-.08,.006,M.dark,-w_/2+.03,yc,fz+.003,a,false);box(.03,.14,.02,M.dark,w_/2-.06,yc,fz+.01,a);
+   const lv=new T.Group();lv.position.set(w_/2-.2,b0+h-.22,fz+.006);a.add(lv);box(.26,.22,.012,std(0xdfe3e5,.2,.5),0,0,0,lv);for(let i=0;i<6;i++)box(.22,.012,.016,M.dark,0,-.08+i*.032,.006,lv,false);
+   box(.16,.12,.02,M.dark,-w_/2+.2,b0+h-.2,fz+.01,a);box(.11,.06,.005,M.screen,-w_/2+.2,b0+h-.19,fz+.022,a,false);
+   const cl=[grn,red,grn,yelP,red,grn];for(let r_=0;r_<o.rows;r_++)for(let c_=0;c_<o.cols;c_++){const bx=-w_/2+.16+c_*.12,by=b0+h-.42-r_*.12;
+     cyl(.026,.026,.035,cl[(r_*o.cols+c_)%cl.length],bx,by,fz+.018,a,12).rotation.x=Math.PI/2;cyl(.034,.034,.01,M.black,bx,by,fz+.004,a,12).rotation.x=Math.PI/2}
+   box(.12,.12,.02,yelP,w_/2-.16,b0+.3,fz+.01,a);cyl(.04,.045,.045,red,w_/2-.16,b0+.3,fz+.035,a,14).rotation.x=Math.PI/2;
+   const tri=new T.Mesh(new T.CircleGeometry(.075,3),new T.MeshBasicMaterial({color:0xf3c600}));tri.rotation.z=Math.PI/2;tri.position.set(w_/2-.16,b0+h*.5,fz+.006);a.add(tri);
+   for(let i=0;i<(o.papers||0);i++)box(.004,.26,.19,paper,-w_/2-.003,b0+h*.6-i*.32,0,a,false);
+   if(o.beacon){cyl(.05,.05,.05,M.dark,-w_/2+.12,b0+h+.075,0,a,12);cyl(.045,.045,.13,beacon,-w_/2+.12,b0+h+.165,0,a,14)}
+   if(o.logo)plate('SPX',.3,'#e9ecee','#003a70',a,w_/2+.004,b0+h-.2,0,Math.PI/2);
+   tag(a,o.lab,w_,b0+h,d);return a};
+ /* trois modèles relevés sur photos : GL (armoire SPX + grande cuve), PL (armoire sur pieds + afficheur sur pied + cuve horizontale), TO (armoire à droite + cuve à fond conique) */
+ const kit=(g,k)=>{
+  if(k==='GL'){armoire(g,-1.05,-.35,.85,1.75,.45,0,{rows:2,cols:3,beacon:1,logo:1,lab:'Armoire SPX : commande du pasteurisateur GL'});
+   hx(g,.05,-.55,1.9);vtank(g,.95,.42,.5,1.0,.45,false);pump(g,.05,.78);debit(g,-.45,.62,.3,1.7);chambreur(g,.5,-1.0,1.4,5,.55,.2);mano(g,.25,1.15,.8);
+   pipeL(g,[[.95,.42,.42],[.95,.42,.78],[.34,.42,.78]],.035,M.inox);pipeL(g,[[.25,.68,.78],[.25,1.05,.78],[.25,1.05,-.14]],.035,M.inox);
+   pipeL(g,[[.45,2.14,-.55],[.45,2.3,-.55],[1.35,2.3,-.55],[1.35,2.3,-.95]],.04,M.inox);pipeL(g,[[.95,1.62,.42],[.95,1.9,.42],[1.35,1.9,.42],[1.35,1.9,-.72]],.035,M.inox);
+   return{sup:[1.35,-.95],ret:[1.35,-.72],h1:[-.62,-.98],h2:[-.42,-.98]}}
+  if(k==='PL'){armoire(g,-1.0,-.35,.8,1.15,.45,.6,{rows:5,cols:3,papers:2,lab:'Armoire de commande du pasteurisateur PL'});
+   const pd=new T.Group();pd.position.set(-.25,0,.25);g.add(pd);box(.32,.03,.32,M.inoxB,0,.015,0,pd);box(.07,1.15,.07,M.inox,0,.6,0,pd);
+   const hd=box(.36,.26,.12,std(0xd9dcde,.1,.5),0,1.3,0,pd);hd.rotation.x=-.35;const sc=box(.26,.13,.01,M.screen,0,1.32,.065,pd,false);sc.rotation.x=-.35;
+   tag(pd,'Afficheur / enregistreur de température sur pied',.4,1.45,.3);
+   hx(g,.55,-.55,1.7);htank(g,.65,.45,.33,1.2);pump(g,-.6,.75);chambreur(g,.45,-1.02,1.3,4,.55,.22);mano(g,-.4,1.15,.8);
+   pipeL(g,[[.05,.42,.45],[-.31,.42,.45],[-.31,.42,.75]],.035,M.inox);pipeL(g,[[-.4,.68,.75],[-.4,1.0,.75],[-.4,1.0,-.55],[-.03,1.0,-.55]],.035,M.inox);
+   pipeL(g,[[.95,1.94,-.55],[.95,2.2,-.55],[1.47,2.2,-.55],[1.47,2.2,-1.0]],.04,M.inox);pipeL(g,[[.65,.98,.45],[.65,1.4,.45],[1.47,1.4,.45],[1.47,1.4,-.8]],.035,M.inox);
+   return{sup:[1.47,-1.0],ret:[1.47,-.8],h1:[-.5,-.98],h2:[-.33,-.98]}}
+  armoire(g,1.0,-.1,.85,1.3,.45,.6,{rows:3,cols:3,papers:1,lab:'Armoire de commande du pasteurisateur TO'});
+  vtank(g,-.05,.25,.45,.7,.55,true);hx(g,-.75,-.6,1.6);pump(g,-.95,.65);debit(g,.45,.62,.3,1.5);chambreur(g,.8,-1.02,1.0,4,.55,.2);mano(g,-.75,1.15,.65);
+  pipeL(g,[[-.05,.42,.25],[-.05,.42,.65],[-.66,.42,.65]],.035,M.inox);pipeL(g,[[-.75,.68,.65],[-.75,1.0,.65],[-.75,1.0,-.2]],.035,M.inox);
+  pipeL(g,[[-.4,1.84,-.6],[-.4,2.1,-.6],[1.42,2.1,-.6],[1.42,2.1,-1.0]],.04,M.inox);pipeL(g,[[-.05,1.75,.25],[-.05,2.3,.25],[1.42,2.3,.25],[1.42,2.3,-.8]],.035,M.inox);
+  return{sup:[1.42,-1.0],ret:[1.42,-.8],h1:[-1.45,-1.02],h2:[-1.45,-.85]}};
+ /* emplacements : carrés rouges indiqués sur la vue de dessus (coordonnées du plan PRO.65) */
+ const PST=[{id:'GL',court:'GL',p:[1549,1242],ry:-Math.PI/2,k:'GL',l:LIGNES[0],hw:[1586,1242]},{id:'PL',court:'PL',p:[1327,1077],ry:0,k:'PL',l:LIGNES[1],hw:[1327,1322]},
+  {id:'TJ',court:'TO Jus',p:[1183,497],ry:Math.PI,k:'TO',l:LIGNES[2],hw:[1183,322]},{id:'TP',court:'TO Purée',p:[1459,670],ry:Math.PI,k:'TO',l:LIGNES[3],hw:[1459,322]}];
+ return PST.map(o=>{const C=W3(o.p),g=new T.Group();g.position.set(C.x,0,C.z);g.rotation.y=o.ry;scene.add(g);const Lx=3.0,Dz=2.2;
+   for(const z of[-Dz/2,Dz/2])box(Lx,.08,.08,M.inox,0,.2,z,g);for(const x of[-Lx/2,0,Lx/2])box(.08,.08,Dz,M.inox,x,.2,0,g);
+   for(const x of[-Lx/2,-Lx/6,Lx/6,Lx/2])for(const z of[-Dz/2,Dz/2]){cyl(.03,.03,.16,M.inoxB,x,.08,z,g,8);cyl(.07,.07,.025,M.black,x,.0125,z,g,12)}
+   tag(g,'Pasteurisateur flash '+o.court+' (skid inox)',Lx,.3,Dz);
+   const R=kit(g,o.k);g.updateMatrixWorld(true);const wp=(a,y)=>new T.Vector3(a[0],y,a[1]).applyMatrix4(g.matrixWorld);
+   const F=o.l.fim,tgt=new T.Vector3(F.mid.x-F.n.x*R1,3.2,F.mid.z-F.n.z*R1),t2=new T.Vector3(tgt.x-.3,3.2,tgt.z);
+   const s1=wp(R.sup,4.3);aerien([wp(R.sup,.25),s1,new T.Vector3(tgt.x,4.3,s1.z),new T.Vector3(tgt.x,4.3,tgt.z),tgt.clone()],.045,M.inox);
+   const r1=wp(R.ret,4.52);aerien([wp(R.ret,.25),r1,new T.Vector3(t2.x,4.52,r1.z),new T.Vector3(t2.x,4.52,t2.z),t2.clone()],.035,M.inox);
+   for(const q of[tgt,t2]){cyl(.075,.075,.04,M.inoxB,q.x,3.22,q.z,scene,14);cyl(.06,.06,.14,M.inox,q.x,3.75,q.z,scene,12)}
+   cyl(.07,.07,.12,blueT,tgt.x,3.95,tgt.z,scene,14);box(.12,.12,.12,M.dark,tgt.x,4.06,tgt.z);
+   const cv=document.createElement('canvas');cv.width=640;cv.height=72;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
+   const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.renderOrder=5;sp.position.set(C.x,3.6,C.z);sp.userData.pa=o.id;sp.visible=false;
+   g.traverse(m=>{if(m.material===M.hit)m.userData.pa=o.id});PA.obj[o.id]={g,sp,cv,tx,key:''};
+   return{id:o.id,court:o.court,c:C,ry:o.ry}})}
+const PASTOS=buildPastos();
+{const FT='"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif',rr=(g,x,y,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)};
+ PA.draw3d=now=>{for(const p of PA_L){const O=PA.obj[p.id];if(!O)continue;const e_=paEtat(p),st=PA_ST[e_],live=PA.live.has(p.id),bl=Math.floor(now/450)%2===0,col=e_==='prod'?'#2c7a4b':e_==='alm'&&bl?'#c22b1c':'#1d272d',key=col;
+   if(key!==O.key){O.key=key;let g=O.cv.getContext('2d');const F='700 96px '+FT;
+     if(!O.w){g.font=F;O.w=Math.ceil(g.measureText(p.court).width+90);O.cv.width=O.w;O.cv.height=128;g=O.cv.getContext('2d')}
+     const W=O.cv.width,H=128;g.clearRect(0,0,W,H);g.fillStyle=col;g.fillRect(0,0,W,H);g.fillStyle='#f1f3f4';g.font=F;g.textAlign='center';g.textBaseline='middle';g.fillText(p.court,W/2,H*.5);O.tx.needsUpdate=true}
+   O.sp.scale.set(.9*O.cv.width/128,.9,1)}};
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in PA.obj)PA.obj[k].key=''});
+ const PB=new T.Box3(),PV=new T.Vector3(),PC=new T.Vector3();
+ window.__placePa=id=>{const O=PA.obj[id];if(!O)return;PB.setFromObject(O.g);PB.getSize(PV);PB.getCenter(PC);selBox.visible=true;selBox.scale.copy(PV).addScalar(.14);selBox.position.copy(PC)};
+ window.__flyPa=id=>setView('p'+id);}
 
 /* caméra */
 const P3=p=>{const c=W3(p);return[c.x,1,c.z]};
@@ -1448,6 +1697,7 @@ const V={ens:{t:[0,0,10],r:104,a:0,p:.66,n:'Site'},gl:{t:P3(w(1020,1030)),r:34,a
   emb:{t:P3(w(640,830)),r:36,a:-.3,p:.9,n:'Emballage'},bib:{t:P3(w(560,420)),r:9,a:.7,p:.95,n:'Emballage manuel'},cap:{t:P3(w(965,560)),r:11,a:.5,p:1.0,n:'Capsules TO Jus'},pres:{t:P3(e(432,1205)),r:12,a:.12,p:.95,n:'Salle pressoir'},bbo:{t:P3(w(1307,510)),r:7.5,a:.6,p:1.0,n:'B\'Booster'},ape:{t:[LIGNES[0].pk.C.x-.6,1.1,LIGNES[0].pk.C.z+1.5],r:11,a:-1.0,p:1.0,n:'APE / palox GL'},jet:{t:P3(w(738,1028)),r:4.8,a:-2.2,p:1.05,n:'Jet d\'encre GL'},nt:{t:[LIGNES[2].lb.C.x,1.1,LIGNES[2].lb.C.z],r:9,a:-.9,p:1.0,n:'Étiqueteuse TO'},pl:{t:P3(w(560,1185)),r:9,a:-.5,p:1.0,n:'Poste manuel PL'},
   exp:{t:P3(w(250,780)),r:38,a:.3,p:.9,n:'Expédition'},ass:{t:P3(e(400,800)),r:28,a:-.25,p:.92,n:'Assemblage'},buc:{t:[W3(e(640,1240)).x,1.2,W3(e(640,1240)).z],r:20,a:.45,p:.95,n:'Ligne Bucher'},ber:{t:[W3(e(690,790)).x,1.2,W3(e(690,790)).z],r:22,a:.35,p:.95,n:'Ligne Bertocchi'},mp:{t:[W3(e(990,620)).x,1,W3(e(990,620)).z],r:34,a:.35,p:.85,n:'Matières premières'},rec:{t:P3(e(670,1500)),r:30,a:.55,p:.95,n:'Réception fruits'}};
 V.froid={t:[W3(e(860,600)).x,1,W3(e(860,600)).z],r:52,a:.35,p:.8,n:'Froid'};
+for(const p of PASTOS)V['p'+p.id]={t:[p.c.x,1.6,p.c.z],r:9.5,a:p.ry+.55,p:1.0,n:'Pasto '+p.court};
 const c={t:new T.Vector3(...V.ens.t),r:V.ens.r,a:V.ens.a,p:V.ens.p},gc={t:c.t.clone(),r:c.r,a:c.a,p:c.p};
 let follow=null;const vb=$('views');
 function setView(k,snap){follow=null;const v=V[k];gc.t.set(...v.t);gc.r=v.r*clamp(1.5/cam.aspect,1,1.9);gc.a=v.a;gc.p=v.p;if(reduced||snap){c.t.copy(gc.t);c.r=gc.r;c.a=gc.a;c.p=gc.p}[...vb.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
@@ -1465,12 +1715,12 @@ canvas.addEventListener('pointermove',ev=>{if(ptrs.has(ev.pointerId))ptrs.set(ev
   if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(pinch){gc.r=clamp(gc.r*pinch.d/d,1.5,170);panBy(mx-pinch.x,my-pinch.y)}pinch={d,x:mx,y:my};moved+=9;follow=null;clearPressed();return}
   if(drag&&ptrs.size===1){const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;drag.x=ev.clientX;drag.y=ev.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved>4)clearPressed();if(drag.pan){follow=null;panBy(dx,dy)}else{gc.a-=dx*.005;gc.p=clamp(gc.p-dy*.004,.15,1.5)}}
   else if(!drag&&ev.pointerType==='mouse')hover(ev)});
-const end=ev=>{ptrs.delete(ev.pointerId);canvas.classList.remove('grab');if(drag&&moved<6&&ev.type==='pointerup'){const h=hitAt(ev);if(h&&h.userData.fr)FR.select(h.userData.fr);else if(h&&h.userData.m)select(h.userData.m);else deselect()}if(!ptrs.size)drag=null};
+const end=ev=>{ptrs.delete(ev.pointerId);canvas.classList.remove('grab');if(drag&&moved<6&&ev.type==='pointerup'){const h=hitAt(ev);if(h&&h.userData.pa)PA.select(PA_L.find(p=>p.id===h.userData.pa));else if(h&&h.userData.fr)FR.select(h.userData.fr);else if(h&&h.userData.m)select(h.userData.m);else deselect()}if(!ptrs.size)drag=null};
 canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('pointerleave',()=>{$('tip').hidden=true});
 canvas.addEventListener('wheel',ev=>{ev.preventDefault();gc.r=clamp(gc.r*Math.exp(ev.deltaY*.001),1.5,170);clearPressed()},{passive:false});
-const ray=new T.Raycaster(),nd=new T.Vector2(),all=[...pick,...hover3,...FR.pick];
+const ray=new T.Raycaster(),nd=new T.Vector2(),all=[...pick,...hover3,...FR.pick,...PA.pick];
 function hitAt(ev){const r=canvas.getBoundingClientRect();nd.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam);const h=ray.intersectObjects(all,false)[0];return h?h.object:null}
-function hover(ev){const h=hitAt(ev),tip=$('tip'),m=h&&h.userData.m;canvas.classList.toggle('hit',!!(m||(h&&h.userData.fr)));if(h){const r=stage.getBoundingClientRect();tip.textContent=h.userData.fr?FR.tip(h.userData.fr):m?`${m.nom} · ${ST[m.shown].t}`:h.userData.label;tip.style.left=(ev.clientX-r.left)+'px';tip.style.top=(ev.clientY-r.top)+'px';tip.hidden=false}else tip.hidden=true}
+function hover(ev){const h=hitAt(ev),tip=$('tip'),m=h&&h.userData.m;canvas.classList.toggle('hit',!!(m||(h&&(h.userData.fr||h.userData.pa))));if(h){const r=stage.getBoundingClientRect();tip.textContent=h.userData.pa?(h.userData.label?h.userData.label+' · ':'')+PA.tip(h.userData.pa):h.userData.fr?FR.tip(h.userData.fr):m?`${m.nom} · ${ST[m.shown].t}`:h.userData.label;tip.style.left=(ev.clientX-r.left)+'px';tip.style.top=(ev.clientY-r.top)+'px';tip.hidden=false}else tip.hidden=true}
 function resize(){const w_=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w_,h,false);cam.aspect=w_/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();setView('ens',true);
 
@@ -1513,6 +1763,7 @@ function drawLine(l,tNow){
   setCount(fx,m)}
   l.rack3d.count=l.rack;
   l.sign.visible=cam.position.distanceTo(l.sign.position)>14;
+  {const s=l.st,bl=Math.floor(performance.now()/450)%2===0,tx=(s==='fault'||s==='repair')?(bl?l.signTex.r:l.signTex.g):s==='idle'?l.signTex.g:l.signTex.v;if(l.sign.material.map!==tx)l.sign.material.map=tx}
   for(const mm of l.ordre)setLamps(mm,tNow);
 }
 function drawFruit(tNow){
@@ -1533,7 +1784,7 @@ window.__placeSel=placeSel;
 let last=performance.now(),frames=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1000);last=now;
   if(sim.speed){let left=dt*sim.speed;while(left>1e-5){const h=Math.min(.05,left);step(h);left-=h}}
-  for(const l of LIGNES)drawLine(l,sim.t);drawStations(sim.t);drawBIB(sim.t);for(const k in LAB){const L=LAB[k];if(L.tur&&!down(L.m))L.tur.rotation.y+=dt*sim.speed*1.4}drawFruit(sim.t);drawMP(sim.t);FR.draw3d&&FR.draw3d(now);setLamps(shared.GP,sim.t);setLamps(shared.TO,sim.t);
+  for(const l of LIGNES)drawLine(l,sim.t);drawStations(sim.t);drawBIB(sim.t);for(const k in LAB){const L=LAB[k];if(L.tur&&!down(L.m))L.tur.rotation.y+=dt*sim.speed*1.4}drawFruit(sim.t);drawMP(sim.t);FR.draw3d&&FR.draw3d(now);PA.draw3d&&PA.draw3d(now);setLamps(shared.GP,sim.t);setLamps(shared.TO,sim.t);
   sim.techs.forEach((t,i)=>{const q=tech3[i];q.g.position.set(t.x,Math.abs(Math.sin(t.walk||0))*.05,t.z);q.g.rotation.y=t.ry||0;q.ring.position.set(t.x,.04,t.z);q.ring.visible=t.phase===2});
   if(follow){const b=follow.l.bottles.find(x=>x.id===follow.id);if(b){pathAt(b.k==='C'?follow.l.pathC:follow.l.pathP,b.s,Q);gc.t.set(Q.x,1.1,Q.z)}else follow=null}
   const k=reduced?1:1-Math.exp(-dt*(follow?6:3.4));c.t.lerp(gc.t,k);c.r+=(gc.r-c.r)*k;c.a+=(gc.a-c.a)*k;c.p+=(gc.p-c.p)*k;
@@ -1567,12 +1818,13 @@ function buildHud(){
 }
 let synL=null;
 function buildSyn(){
-  if(FR.sel){FR.syn();return}delete $('syn').dataset.fr;
+  if(PA.sel){PA.syn();return}if(FR.sel){FR.syn();return}delete $('syn').dataset.fr;
   synL=synL||selected.lines[0];const s=$('syn');s.innerHTML='';$('synT').textContent='Synoptique · '+synL.nom;
   for(const m of synL.ordre){const b=document.createElement('button');b.dataset.m=m.kind;b.innerHTML=`<span>${m.nom}</span><span class="dot"></span>`;b.setAttribute('aria-pressed',m===selected);b.onclick=()=>select(m);s.append(b)}
 }
-function select(m,l){FR.sel=null;document.querySelector('.app').classList.remove('nosel');selected=m;synL=l||(m.lines.includes(synL)?synL:m.lines[0]);buildSyn();window.__placeSel&&window.__placeSel();renderDetail()}
+function select(m,l){FR.sel=null;PA.sel=null;document.querySelector('.app').classList.remove('nosel');selected=m;synL=l||(m.lines.includes(synL)?synL:m.lines[0]);buildSyn();window.__placeSel&&window.__placeSel();renderDetail()}
 function renderDetail(){
+  if(PA.sel){PA.render();return}
   if(FR.sel){FR.render3();return}
   const m=selected,l=synL,job=m.job,x=[];
   x.push(`<div class="row"><span class="t">${m.nom}</span>${pill(m.shown)}</div><div class="sub">${m.lines.map(q=>q.nom).join(' · ')}</div>`);
@@ -1610,8 +1862,8 @@ function hud(){
     e.strip.innerHTML=l.strip.map((s,i)=>`<i class="${s}" title="-${(40-i)*15} s : ${lab[s]}"></i>`).join('');
     const c=l.strip.filter(s=>s==='run').length;e.strip.setAttribute('aria-label',`${c} tranches sur ${l.strip.length} en marche sur les 10 dernières minutes`)}}
   if(logDirty){logDirty=false;renderLog()}
-  renderDetail();FR.hud2();
-  if(!FR.sel)[...$('syn').children].forEach(b=>{const m=synL.m[b.dataset.m],x=ST[m.shown],d=b.querySelector('.dot');d.style.setProperty('--st',`var(${x.c})`);d.textContent=x.ic+' '+x.t});
+  renderDetail();FR.hud2();PA.hud();
+  if(!FR.sel&&!PA.sel)[...$('syn').children].forEach(b=>{const m=synL.m[b.dataset.m],x=ST[m.shown],d=b.querySelector('.dot');d.style.setProperty('--st',`var(${x.c})`);d.textContent=x.ic+' '+x.t});
 }
 buildHud();hud();setInterval(()=>{if(!document.hidden)hud()},500);
 {const app=document.querySelector('.app'),b=$('fullBtn'),ico=$('fullIco');b.onclick=()=>{const on=app.classList.toggle('full');b.setAttribute('aria-pressed',on);const t=on?'Afficher les panneaux':'Masquer les panneaux';b.title=t;b.setAttribute('aria-label',t);ico.setAttribute('d',on?'M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4':'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4')}}
