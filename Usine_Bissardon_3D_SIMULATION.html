@@ -124,16 +124,22 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
   .hint{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* infobulle des courbes (survol souris) */
+.chtip{position:fixed;z-index:20;pointer-events:none;background:rgba(29,39,45,.95);color:#f1f3f4;font-size:13px;line-height:1.35;padding:6px 9px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+.chtip b{display:block;font-family:var(--mono);font-weight:500;font-size:12px;color:#c9d3d8;margin-bottom:2px}
+.chtip div{display:flex;align-items:center;gap:6px}.chtip i{display:inline-block;width:10px;height:3px;border-radius:1px}
+.chtip span{font-family:var(--mono);margin-left:auto;padding-left:12px}
+svg.frch,#frBigS{cursor:crosshair}
 </style>
 
 <div class="app nosel">
   <header>
     <h1>Usine Bissardon</h1>
-    <span class="sim" title="Cadences, compteurs et pannes sont générés par le navigateur. Aucune donnée de l'usine n'est lue.">PRODUCTION SIMULÉE · données fictives</span>
+    <span class="sim" title="Les compteurs bouteilles (capteurs + modules Moxa) ne sont pas encore raccordés : aucune valeur de production n'est affichée.">COMPTEURS BOUTEILLES NON RACCORDÉS</span>
     <span class="clock" title="Implantation relevée sur le plan du site, échelle estimée">Plan PRO.65 v.D · Saint-Paul-en-Jarez</span>
     <span class="clock" id="clock"></span>
     <span class="spacer"></span>
-    <div class="seg" role="group" aria-label="Vitesse de simulation">
+    <div class="seg" role="group" aria-label="Vitesse de l'animation 3D" title="Animation 3D des lignes (illustration, sans données)">
       <button id="sp0" aria-pressed="false">Pause</button>
       <button id="sp1" aria-pressed="true">Temps réel</button>
       <button id="sp4" aria-pressed="false">×4</button>
@@ -143,16 +149,10 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
   <aside id="left" aria-label="État des lignes">
     <div class="sect">Lignes de production</div>
     <div id="lines" style="display:grid;gap:8px"></div>
-    <div class="legend" aria-label="Légende des bandes d'état, 10 dernières minutes">
-      <span><i style="background:var(--st-run);opacity:.72"></i>Marche</span>
-      <span><i style="background:var(--st-warn)"></i>Saturé / famine</span>
-      <span><i style="background:var(--st-fault)"></i>Panne</span>
-      <span><i style="background:var(--st-tech)"></i>Intervention</span>
-    </div>
-    <p class="note" style="margin:2px">Bande d'état : 10 dernières minutes, une case par tranche de 15 s. TRS = disponibilité × performance × qualité depuis le début du poste.</p>
-    <div class="sect">Froid · températures<span class="frsrc demo" id="frSrc">DÉMO</span></div>
+    <p class="note" style="margin:2px">Compteurs bouteilles pas encore raccordés : cadences, compteurs et TRS s'afficheront dès réception des vraies données. L'animation 3D des lignes est une illustration.</p>
+    <div class="sect">Froid · températures<span class="frsrc demo" id="frSrc">EN ATTENTE</span></div>
     <div class="card" id="frList"></div>
-    <div class="sect">Pasteurisateurs<span class="frsrc demo" id="paSrc">DÉMO</span></div>
+    <div class="sect">Pasteurisateurs<span class="frsrc demo" id="paSrc">EN ATTENTE</span></div>
     <div class="card" id="paList" style="gap:2px;padding:6px"></div>
   </aside>
 
@@ -171,7 +171,7 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
     <div class="sect" id="synT">Synoptique</div>
     <div class="card"><div class="syn" id="syn"></div></div>
     <div class="sect">Journal des interventions</div>
-    <div class="card"><div id="log"></div></div>
+    <div class="card"><div id="log"><span class="note">Pas encore relié à la GMAO : aucune intervention affichée.</span></div></div>
   </aside>
 </div>
 
@@ -183,7 +183,7 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
   <label>Mot de passe<input id="frMdp" type="password" autocomplete="off"></label>
   <label>Topic<input id="frTopic" value="bissardon/gen32/etat"></label>
   <p class="note">Enregistré dans ce navigateur uniquement. Dans la vue Claude, la liaison directe est bloquée par sécurité : utilisez le fichier « Version directe ».</p>
-  <div class="frbtns"><button type="submit">Se connecter</button><button type="button" id="frAnnul">Annuler</button><button type="button" id="frRaz">Revenir en démo</button></div>
+  <div class="frbtns"><button type="submit">Se connecter</button><button type="button" id="frAnnul">Annuler</button><button type="button" id="frRaz">Déconnecter</button></div>
 </form></dialog>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
@@ -243,7 +243,9 @@ const BIN=[e(548,0)[0],e(768,0)[0],1388,1468];
 const E3=a=>a.map(p=>[p[0]+1273,p[1],p[2]]);
 const FL_BUCHER=E3([[700,1420,.55],[700,1305,1.65],[700,1228,1.65],[700,1214,.98],[700,1205,.98],[625,1200,.98],[622,1200,.85],[575,1200,2.95],[560,1200,2.9],[555,1200,2.6]]);
 const FL_BERT=E3([[770,850,.45],[770,830,.5],[770,750,2.05],[770,742,1.0],[770,732,.98],[700,730,.98],[694,730,1.08],[648,730,1.08],[641,730,.62],[588,730,2.65],[578,730,2.6],[572,730,2.3]]);
-const ST={run:{t:'Marche',ic:'●',c:'--st-run'},sat:{t:'Saturé',ic:'▲',c:'--st-warn'},fam:{t:'Famine',ic:'▽',c:'--st-warn'},fault:{t:'Panne',ic:'■',c:'--st-fault'},repair:{t:'Intervention',ic:'✚',c:'--st-tech'},idle:{t:'Non sollicitée',ic:'○',c:'--ink-3'}};
+const CPT={}; /* compteurs réels par ligne (GL, PL, TJ, TP) : vide tant que les capteurs Moxa ne sont pas raccordés */
+const mSt=m=>m.lines&&m.lines.some(q=>CPT[q.id])?m.shown:'none';
+const ST={none:{t:'Non raccordé',ic:'○',c:'--ink-3'},run:{t:'Marche',ic:'●',c:'--st-run'},sat:{t:'Saturé',ic:'▲',c:'--st-warn'},fam:{t:'Famine',ic:'▽',c:'--st-warn'},fault:{t:'Panne',ic:'■',c:'--st-fault'},repair:{t:'Intervention',ic:'✚',c:'--st-tech'},idle:{t:'Non sollicitée',ic:'○',c:'--ink-3'}};
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -523,7 +525,7 @@ const simDate=()=>new Date(t00+sim.t*1000-sim.t0*1000);
 function step(dt){sim.t+=dt;for(const l of LIGNES)stepLine(l,dt);for(const st of STL)stepSt(st,dt);for(const t of sim.techs)stepTech(t,dt);stepFruit(dt);stepMP(dt)}
 (function boot(){
   sim.t0=0;sim.faults=false;for(let i=0;i<5200;i++)step(.05);
-  sim.t0=sim.t;sim.faults=true;sim.live=true;for(const k in shared)shared[k].pass=0;for(const l of LIGNES)for(const m of l.ordre)m.pass=0;
+  sim.t0=sim.t;sim.faults=false;sim.live=true;for(const k in shared)shared[k].pass=0;for(const l of LIGNES)for(const m of l.ordre)m.pass=0;
   const now=new Date(),h=now.getHours()+now.getMinutes()/60,start=h>=22||h<6?22:h>=14?14:6;sim.poste=start===22?'Nuit':start===14?'Après-midi':'Matin';
   const el=(((h-start)+24)%24)*3600+1800;
   LIGNES.forEach((l,i)=>{const dr=[.09,.06,.11,.08][i],pr=[.91,.94,.88,.9][i];l.req=el;l.downT=el*dr;l.downB=el*dr*.55;const gross=(el-l.downT)*l.cad/3600*pr;l.rej=gross*.008;l.good=gross-l.rej;l.filled=Math.round(l.good+l.bottles.filter(b=>b.s>l.sTun).length);const st0=l.sts[0];l.pal=Math.floor(l.good/(st0.t==='pal'?st0.palCap:st0.palCap*l.caisse));
@@ -540,15 +542,15 @@ const FROIDS=[
  {id:'n1',nom:'Chambre négative 1',court:'CF 1 −',piece:'Congélateur nord',sat:4,s1:10,s2:11,r:[e(1040,0)[0],e(1240,0)[0],298,425],def:{max:-15}},
  {id:'n2',nom:'Chambre négative 2',court:'CF 2 −',piece:'Congélateur 2',sat:5,s1:13,s2:14,r:[e(1040,0)[0],e(1240,0)[0],425,555],def:{max:-15}},
  {id:'n3',nom:'Chambre négative 3',court:'CF 3 −',piece:'Congélateur 3',sat:6,s1:16,s2:17,r:[e(1040,0)[0],e(1240,0)[0],555,685],def:{max:-15}}];
-const FR_ST={ok:{t:'Normal',c:'--st-tech',hex:0x5f9fd6},alm:{t:'Alarme',c:'--st-fault',hex:0xc22b1c},hs:{t:'Sonde HS',c:'--st-warn',hex:0xa86a00},old:{t:'Donnée figée',c:'--ink-3',hex:0x8a949a}};
+const FR_ST={ok:{t:'Normal',c:'--st-tech',hex:0x5f9fd6},alm:{t:'Alarme',c:'--st-fault',hex:0xc22b1c},hs:{t:'Sonde HS',c:'--st-warn',hex:0xa86a00},old:{t:'Donnée figée',c:'--ink-3',hex:0x8a949a},none:{t:'En attente',c:'--ink-3',hex:0x8a949a}};
 const frLS=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}};
 const frSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-const FR={sel:null,mode:'demo',etat:'Démo',pick:[],dirty:true,db:false,alarmes:[],h:{},v:{},cli:null,dl:null,seuils:frLS('bis_fr_seuils',{})||{},cfg:frLS('bis_fr_cfg',null)};
+const FR={sel:null,mode:'demo',etat:'En attente des données Gen32',pick:[],dirty:true,db:false,alarmes:[],h:{},v:{},cli:null,dl:null,seuils:frLS('bis_fr_seuils',{})||{},cfg:frLS('bis_fr_cfg',null)};
 const frSeuil=f=>Object.assign({},f.def,FR.seuils[f.id]||{});
 const frHS=v=>v===undefined||v===null||!isFinite(v)||v>=999||v<=-200;
 const frFmt=v=>frHS(v)?'HS':(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C';
 const frOn=v=>v!==null&&v!==undefined&&v!=='';
-function frEtat(f){const s=frSeuil(f),x=FR.v[f.s1];if(!x)return'old';if(frHS(x.v))return'hs';if(FR.mode==='live'&&Date.now()-x.t>6*60000)return'old';
+function frEtat(f){const s=frSeuil(f),x=FR.v[f.s1];if(!x)return'none';if(frHS(x.v))return'hs';if(FR.mode==='live'&&Date.now()-x.t>6*60000)return'old';
   if((frOn(s.max)&&x.v>s.max)||(frOn(s.min)&&x.v<s.min)||FR.alarmes.some(a=>frSats(f).includes(a.sat)))return'alm';return'ok'}
 /* démo : valeurs simulées autour des relevés réels de novembre (moyennes, sondes S2 HS, dégivrages des négatives) */
 const FR_DEMO={1:[12.5,2.2,'q'],4:[4.3,1.1],5:'hs',7:[6.1,.9],8:'hs',10:[-11.2,.7,'n'],11:'hs',13:[-19.3,.8,'n'],14:[-19.4,1.0,'n'],16:[-19.1,.8,'n'],17:[-17.0,1.2,'n']};
@@ -609,7 +611,8 @@ function frDraw(svg,f,big){const W=svg.clientWidth||300,H=svg.clientHeight||150,
   for(const z of ser){let d='',pt=0;for(const[t,v]of z.p){d+=(d&&t-pt<=900000?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1);pt=t}
     o+=`<path d="${d}" fill="none" stroke="${z.c}" stroke-width="${z.w}" stroke-dasharray="${z.da}" stroke-linejoin="round"/>`}
   if(big)o+=`<text x="${m.l}" y="14" font-size="12.5" fill="#1f64a8">━ Sonde 1 (régulation)</text>`+(ser.length>1?`<text x="${m.l+170}" y="14" font-size="12.5" fill="#66737b">╍ Sonde 2</text>`:'');
-  svg.innerHTML=o}
+  svg.innerHTML=o;
+  chHov(svg,{x0:m.l,x1:W-m.r,y0:m.t,y1:H-m.b,t0,t1:now,ser:ser.map((z,i)=>({nom:i?(f.l2?f.l2.toLowerCase():'Sonde 2'):'Sonde 1',col:z.c,p:z.p,gap:900000,Y,fmt:frFmt}))})}
 /* interface */
 FR.tip=f=>{const x=FR.v[f.s1];return `${f.nom} · ${x?frFmt(x.v):'—'} · ${FR_ST[frEtat(f)].t}`};
 FR.select=f=>{document.querySelector('.app').classList.remove('nosel');PA.sel=null;FR.sel=f;FR.dirty=FR.db=true;buildSyn();renderDetail();window.__placeFr&&window.__placeFr(f);FR.bigDraw()};
@@ -633,7 +636,7 @@ FR.render=()=>{const f=FR.sel,d=$('detail'),ae=document.activeElement;if(!FR.dir
   const n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
   q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('hs').textContent=S_?S_.out+' min':'—';
   q('al').textContent=al.length?al.map(a=>'Alarme Gen32 : '+a.lib+(a.debut?' (depuis '+a.debut.slice(5,16)+')':'')).join(' · '):'Aucune alarme Gen32 active sur ce satellite.';
-  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'Mode démo : valeurs simulées à partir des relevés réels de novembre.';
+  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'En attente des données Gen32 (liaison MQTT).';
   $('frMin').value=frOn(s.min)?s.min:'';$('frMax').value=frOn(s.max)?s.max:'';
   $('frOk').onclick=()=>{const a=$('frMin').value.trim(),b=$('frMax').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=FR.db=true;FR.render();FR.bigDraw()};
   $('frBigB').onclick=()=>{$('frBig').hidden=false;FR.db=true;FR.bigDraw()};
@@ -646,8 +649,8 @@ FR.hud=()=>{const L=$('frList');if(!L)return;
     $('frCfg').onclick=frOpenCfg;$('frDl').onclick=frDownload;if(FR.dl)$('frDl').hidden=false}
   for(const f of FROIDS){const b=L.querySelector(`[data-fr="${f.id}"]`),e_=frEtat(f),x=FR.v[f.s1],v=b.querySelector('[data-v]');
     v.textContent=x?frFmt(x.v):'—';v.style.setProperty('--st',`var(${FR_ST[e_].c})`);b.classList.toggle('alm',e_==='alm');b.setAttribute('aria-pressed',FR.sel===f);b.title=FR_ST[e_].t}
-  $('frEtat').textContent=FR.mode==='demo'?'Démo (relevés de novembre). '+(FR.cfg?FR.etat:'Liaison Gen32 non configurée.'):FR.etat;
-  const s=$('frSrc');s.textContent=FR.mode==='live'?'DIRECT':'DÉMO';s.className='frsrc '+FR.mode;
+  $('frEtat').textContent=FR.mode==='demo'?(FR.cfg?FR.etat:'Liaison Gen32 non configurée.'):FR.etat;
+  const s=$('frSrc');s.textContent=FR.mode==='live'?'DIRECT':'EN ATTENTE';s.className='frsrc '+FR.mode;
   if(FR.sel)FR.synUpd();if(FR.db)FR.bigDraw()};
 function frOpenCfg(){const c=FR.cfg||{};$('frHote').value=c.hote||'d110219a.ala.us-east-1.emqxsl.com';$('frPort').value=c.port||8084;$('frUser').value=c.user||'lecture-web';$('frMdp').value=c.mdp||'';$('frTopic').value=c.topic||'bissardon/gen32/etat';
   try{$('frDlg').showModal()}catch(_){$('frDlg').setAttribute('open','')}}
@@ -657,18 +660,19 @@ function frDownload(){if(!FR.dl)return;FR.dl.save({filename:'usine_bissardon_3d_
 $('frForm').onsubmit=ev=>{ev.preventDefault();FR.cfg={hote:$('frHote').value.trim(),port:+$('frPort').value||8084,user:$('frUser').value,mdp:$('frMdp').value,topic:$('frTopic').value.trim()||'bissardon/gen32/etat',topicH:'bissardon/gen32/histo'};
   frSS('bis_fr_cfg',FR.cfg);$('frDlg').close();frConnect()};
 $('frAnnul').onclick=()=>$('frDlg').close();
-$('frRaz').onclick=()=>{try{FR.cli&&FR.cli.end(true)}catch(_){}FR.cli=null;FR.cfg=null;frSS('bis_fr_cfg',null);FR.mode='demo';FR.etat='Démo';frDemo();frDemoFin();frDemoLong();$('frDlg').close()};
+$('frRaz').onclick=()=>{try{FR.cli&&FR.cli.end(true)}catch(_){}FR.cli=null;FR.cfg=null;frSS('bis_fr_cfg',null);FR.mode='demo';FR.etat='Liaison Gen32 coupée';FR.h={};FR.v={};FR.hl=null;FR.alarmes=[];FR.dirty=FR.db=true;$('frDlg').close()};
 $('frBigX').onclick=()=>{$('frBig').hidden=true};
 /* connexion automatique : compte lecture seule. Remplacer Freegun1233. par le mot de passe de lecture-web dans la version publiée (GitHub / SharePoint). */
+/* plus de valeurs de démonstration : sans liaison, les frigos restent « En attente » */
 const FR_AUTO={hote:'d110219a.ala.us-east-1.emqxsl.com',port:8084,user:'lecture-web',mdp:'Freegun1233.',topic:'bissardon/gen32/etat',topicH:'bissardon/gen32/histo'};
 if(FR_AUTO.mdp&&FR_AUTO.mdp!=='MDP_'+'LECTURE_WEB')FR.cfg=FR_AUTO;
-frDemo();setInterval(frDemoTick,30000);if(FR.cfg)frConnect();
+if(FR.cfg)frConnect();
 if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{FR.dl=d;const b=$('frDl');if(b&&d)b.hidden=false}).catch(()=>{});
 
 /* ---- froid v2 : affichage visuel (jauges, mini-courbes) et désélection ---- */
 const frSc=f=>f.def.max<0?[-30,0]:f.id==='q'?[-5,30]:[-5,20];
-const FR_COL={ok:'#1f64a8',alm:'#c22b1c',hs:'#a86a00',old:'#66737b'};
-const FR_GRAD={ok:['#0f2f57','#2a72bf'],alm:['#5e0f0a','#d0342a'],hs:['#4f3300','#b47300'],old:['#2c3439','#6b777e']};
+const FR_COL={ok:'#1f64a8',alm:'#c22b1c',hs:'#a86a00',old:'#66737b',none:'#66737b'};
+const FR_GRAD={ok:['#0f2f57','#2a72bf'],alm:['#5e0f0a','#d0342a'],hs:['#4f3300','#b47300'],old:['#2c3439','#6b777e'],none:['#2c3439','#6b777e']};
 const frSats=f=>f.sats||[f.sat];
 function frSpark(f,w,h,hrs){const now=Date.now(),t0=now-hrs*3600000,p=(FR.h[f.s1]||[]).filter(x=>x[0]>=t0&&!frHS(x[1]));if(p.length<2)return'';
   let lo=1e9,hi=-1e9;for(const x of p){lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1])}if(hi-lo<1){hi+=.5;lo-=.5}
@@ -702,7 +706,7 @@ FR.render2=()=>{const f=FR.sel,d=$('detail'),ae=document.activeElement;if(!FR.di
   q('x2').textContent=x2?frFmt(x2.v):'non tracée';q('sh').textContent=frOn(s.max)?frFmt(+s.max):'—';
   q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('hs').textContent=S_?S_.out+' min':'—';
   q('al').textContent=al.length?al.map(a=>'Alarme Gen32 : '+a.lib+(a.debut?' (depuis '+a.debut.slice(5,16)+')':'')).join(' · '):'Aucune alarme Gen32 active sur '+(sa.length>1?'ces satellites.':'ce satellite.');
-  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'Mode démo : valeurs simulées à partir des relevés réels de novembre.';
+  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'En attente des données Gen32 (liaison MQTT).';
   $('frMin').value=frOn(s.min)?s.min:'';$('frMax').value=frOn(s.max)?s.max:'';
   $('frOk').onclick=()=>{const a=$('frMin').value.trim(),b=$('frMax').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=FR.db=true;FR.render2();FR.bigDraw()};
   $('frBigB').onclick=()=>{$('frBig').hidden=false;FR.db=true;FR.bigDraw()};
@@ -719,8 +723,8 @@ FR.hud2=()=>{const L=$('frList');if(!L)return;const bk=Math.floor(Date.now()/300
     const t=b.querySelector('[data-t]');if(frOn(s.max)){t.style.display='';t.style.left=pc(+s.max)}else t.style.display='none';
     if(b.dataset.b!=String(bk)){b.dataset.b=bk;b.querySelector('[data-s]').setAttribute('d',frSpark(f,84,22,24))}
     b.classList.toggle('alm',e_==='alm');b.setAttribute('aria-pressed',FR.sel===f);b.title=FR_ST[e_].t+' · seuil haut '+(frOn(s.max)?frFmt(+s.max):'aucun')}
-  $('frEtat').textContent=FR.mode==='demo'?'Démo (relevés de novembre). '+(FR.cfg?FR.etat:'Liaison Gen32 non configurée.'):FR.etat;
-  const sb=$('frSrc');sb.textContent=FR.mode==='live'?'DIRECT':'DÉMO';sb.className='frsrc '+FR.mode;
+  $('frEtat').textContent=FR.mode==='demo'?(FR.cfg?FR.etat:'Liaison Gen32 non configurée.'):FR.etat;
+  const sb=$('frSrc');sb.textContent=FR.mode==='live'?'DIRECT':'EN ATTENTE';sb.className='frsrc '+FR.mode;
   if(FR.sel)FR.synUpd();if(FR.db)FR.bigDraw()};
 
 /* ---- froid v3 : vrais noms, courbe filtrable (1 h à 1 an), réglages ---- */
@@ -745,7 +749,6 @@ function frDemoLong(){const now=Date.now(),out={};
   FR.hl=out}
 function frDemoFin(){const now=Date.now();for(const n in FR_DEMO){const h=FR.h[n];if(!h)continue;const m=new Map(h.map(x=>[x[0],x[1]]));
   for(let t=now-7200000;t<=now;t+=60000)m.set(t,frDemoVal(+n,t));FR.h[n]=[...m.entries()].sort((a,b)=>a[0]-b[0])}}
-frDemoFin();frDemoLong();
 {const _f=frLiveMode;frLiveMode=function(){if(FR.mode!=='live')FR.hl=null;_f()}}
 setInterval(()=>{if(FR.mode!=='demo')return;const now=Date.now();for(const n in FR_DEMO){const h=FR.h[n];if(h){const v=frDemoVal(+n,now);h.push([now,v]);FR.v[n]={v,t:now}}}FR.dirty=FR.db=true},60000);
 function frSeries(n,per){const P=FR_PER[per],now=Date.now(),t0=now-P.ms;
@@ -777,6 +780,8 @@ function frDraw2(svg,f,per){const W=svg.clientWidth||600,H=svg.clientHeight||300
   let lx=m.l;for(const[c,t,da]of lg){o+=`<line x1="${lx}" x2="${lx+22}" y1="13" y2="13" stroke="${c}" stroke-width="2.4" stroke-dasharray="${da}"/><text x="${lx+28}" y="17" font-size="12.5" fill="#47545c">${t}</text>`;lx+=40+t.length*6.6}
   if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="17" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`;
   svg.innerHTML=o;
+  {const hs=[];ser.forEach((z,i)=>{const n=i?L2:L1;hs.push({nom:n+(z.long?' (moy.)':''),col:z.c,p:z.moy,gap:z.gap,Y,fmt:frFmt});if(z.max)hs.push({nom:n+' (max.)',col:'#e08a3c',p:z.max,gap:z.gap,Y,fmt:frFmt})});
+   chHov(svg,{x0:m.l,x1:W-m.r,y0:m.t,y1:H-m.b,t0,t1:now,long:!!P.long&&ser.some(z=>z.long),ser:hs})}
   if(st){const a=ser[0];if(a){const v=a.moy.map(x=>x[1]),mx=a.max?Math.max(...a.max.map(x=>x[1])):Math.max(...v),n1=x=>(Math.round(x*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});
     st.textContent=`${f.sats?'Sat. 5':'Sonde 1'} sur la période : min ${n1(Math.min(...v))} · moy. ${n1(v.reduce((p,c)=>p+c,0)/v.length)} · max ${n1(mx)} °C`}else st.textContent=''}}
 function frRegRender(f){const R=$('frReg'),s=frSeuil(f),pts=[f.s1,f.s2],hd=f.sats?['Sat. 5 · régulation','Sat. 6 · régulation']:['Sonde 1 · régulation','Sonde 2'],x=FR.v[f.s1];
@@ -795,7 +800,7 @@ function frRegRender(f){const R=$('frReg'),s=frSeuil(f),pts=[f.s1,f.s2],hd=f.sat
   <section><h3>Régulateur du frigo</h3>
    <p class="note">La consigne, le différentiel, les dégivrages et la ventilation se règlent sur le régulateur du frigo. Gen32 ne les transmet pas : relevé à faire sur place (photo de l'écran du régulateur).</p></section>
   <section><h3>Données</h3><p class="note" id="frRegSrc"></p></section></div>`;
-  $('frRegSrc').textContent=(FR.mode==='live'?'Direct Gen32':'Démo')+' · '+(x?'dernière mesure '+new Date(x.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'aucune mesure')+(FR.cfg&&FR.cfg.hote?' · broker '+FR.cfg.hote:' · liaison non configurée');
+  $('frRegSrc').textContent=(FR.mode==='live'?'Direct Gen32':'Hors ligne')+' · '+(x?'dernière mesure '+new Date(x.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'aucune mesure')+(FR.cfg&&FR.cfg.hote?' · broker '+FR.cfg.hote:' · liaison non configurée');
   $('frMin2').value=frOn(s.min)?s.min:'';$('frMax2').value=frOn(s.max)?s.max:'';
   $('frOk2').onclick=()=>{const a=$('frMin2').value.trim(),b=$('frMax2').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=true;$('frOk2').textContent='Enregistré';setTimeout(()=>{const k=$('frOk2');if(k)k.textContent='Appliquer'},1500)};
   R.dataset.f=f.id}
@@ -819,22 +824,46 @@ FR.render3=()=>{const f=FR.sel,d=$('detail');if(!FR.dirty&&d.dataset.fr===f.id)r
   q('x2').textContent=x2?frFmt(x2.v):'non tracée';q('sh').textContent=frOn(s.max)?frFmt(+s.max):'—';
   q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('hs').textContent=S_?S_.out+' min':'—';
   q('al').textContent=al.length?al.map(a=>'Alarme Gen32 : '+a.lib+(a.debut?' (depuis '+a.debut.slice(5,16)+')':'')).join(' · '):'Aucune alarme Gen32 active.';
-  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'Mode démo : valeurs simulées à partir des relevés réels de novembre.';
+  q('last').textContent=FR.mode==='live'?(x1?'Dernière mesure Gen32 : '+new Date(x1.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Pas encore de mesure reçue'):'En attente des données Gen32 (liaison MQTT).';
   $('frBigB').onclick=()=>FR.openBig('courbe');$('frRegB').onclick=()=>FR.openBig('reg');
   frDraw($('frCh'),f,false)};
+
+
+/* ============ SURVOL DES COURBES : heure et valeur de chaque courbe sous la souris ============ */
+const chTip=(()=>{const d=document.createElement('div');d.className='chtip';d.hidden=true;document.body.append(d);return d})();
+const chFmtT=(t,long)=>new Date(t).toLocaleString('fr-FR',long?{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function chNear(a,t){let lo=0,hi=a.length-1;if(hi<0)return-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][0]<t)lo=m;else hi=m}return Math.abs(a[lo][0]-t)<=Math.abs(a[hi][0]-t)?lo:hi}
+function chHide(svg){chTip.hidden=true;const g=svg&&svg.querySelector('.hvg');if(g)g.remove()}
+function chHov(svg,M){svg.__hv=M;
+  if(!svg.__hvOn){svg.__hvOn=1;svg.addEventListener('pointermove',ev=>{svg.__p=[ev.clientX,ev.clientY];chHovDraw(svg)});
+    svg.addEventListener('pointerleave',()=>{svg.__p=null;chHide(svg)})}
+  if(svg.__p)chHovDraw(svg)}
+function chHovDraw(svg){const M=svg.__hv,p=svg.__p;if(!M||!p||!svg.isConnected){chHide(svg);return}
+  const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,kx=vb&&vb.width?vb.width/r.width:1,ky=vb&&vb.height?vb.height/r.height:1,x=(p[0]-r.left)*kx;
+  if(x<M.x0-4||x>M.x1+4){chHide(svg);return}
+  const t=M.t0+(Math.min(M.x1,Math.max(M.x0,x))-M.x0)/(M.x1-M.x0)*(M.t1-M.t0),rows=[];
+  for(const z of M.ser){const i=chNear(z.p,t);if(i<0)continue;const q=z.p[i];if(Math.abs(q[0]-t)>z.gap)continue;rows.push({z,q})}
+  if(!rows.length){chHide(svg);return}
+  const tm=rows[0].q[0],X=v=>M.x0+(M.x1-M.x0)*(v-M.t0)/(M.t1-M.t0);
+  let o=`<line x1="${X(tm).toFixed(1)}" x2="${X(tm).toFixed(1)}" y1="${M.y0}" y2="${M.y1}" stroke="#1d272d" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>`;
+  for(const{z,q}of rows)o+=`<circle cx="${X(q[0]).toFixed(1)}" cy="${z.Y(q[1]).toFixed(1)}" r="4" fill="${z.col}" stroke="#fff" stroke-width="1.5"/>`;
+  let g=svg.querySelector('.hvg');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','hvg');g.setAttribute('pointer-events','none')}svg.append(g);g.innerHTML=o;
+  chTip.innerHTML=`<b>${chFmtT(tm,M.long)}${M.long?' · moyenne':''}</b>`+rows.map(({z,q})=>`<div><i style="background:${z.col}"></i>${z.nom}<span>${z.fmt(q[1])}</span></div>`).join('');
+  chTip.hidden=false;const w=chTip.offsetWidth,h=chTip.offsetHeight;let lx=p[0]+14,ly=p[1]+14;if(lx+w>innerWidth-4)lx=p[0]-w-14;if(ly+h>innerHeight-4)ly=p[1]-h-14;
+  chTip.style.left=Math.max(4,lx)+'px';chTip.style.top=Math.max(4,ly)+'px'}
 
 /* ============ PASTEURISATEURS : enregistreurs Eurotherm nanodac -> export PC XP (pasto_mqtt.py) -> MQTT, sinon démo ============ */
 const PA_L=[{id:'GL',nom:'Pasteurisateur Grande Ligne',court:'PASTO GL',ligne:'Grande Ligne',deb:3000},{id:'PL',nom:'Pasteurisateur Petite Ligne',court:'PASTO PL',ligne:'Petite Ligne',deb:1000},
  {id:'TJ',nom:'Pasteurisateur Twist-Off Jus',court:'PASTO TO JUS',ligne:'Twist-Off Jus',deb:2400},{id:'TP',nom:'Pasteurisateur Twist-Off Purée',court:'PASTO TO PURÉE',ligne:'Twist-Off Purée',deb:1500}];
 const PA_CH=[{k:'tp',nom:'T° pasteurisation',u:'°C',d:1,col:'#c22b1c'},{k:'ec',nom:'Eau chaude 105',u:'°C',d:1,col:'#d9822b'},{k:'deb',nom:'Débit',u:'L/h',d:0,col:'#1f7fbf'},{k:'cuve',nom:'Cuve FIMER',u:'°C',d:1,col:'#2c7a4b'}];
-const PA_ST={prod:{t:'En production',c:'--st-run',g:['#0f3d25','#2c8a55']},arret:{t:'À l’arrêt',c:'--ink-3',g:['#2c3439','#5d6970']},alm:{t:'Sous le seuil',c:'--st-fault',g:['#5e0f0a','#d0342a']},old:{t:'Donnée figée',c:'--st-warn',g:['#4f3300','#b47300']}};
+const PA_ST={prod:{t:'En production',c:'--st-run',g:['#0f3d25','#2c8a55']},arret:{t:'À l’arrêt',c:'--ink-3',g:['#2c3439','#5d6970']},alm:{t:'Sous le seuil',c:'--st-fault',g:['#5e0f0a','#d0342a']},old:{t:'Donnée figée',c:'--ink-3',g:['#2c3439','#6b777e']},none:{t:'Non raccordé',c:'--ink-3',g:['#2c3439','#6b777e']}};
 const PA={sel:null,v:{},h:{},live:new Set(),pick:[],obj:{},dirty:true,db:false,etat:'',seuils:frLS('bis_pa_seuils',{})||{},
  hl:{'7j':{step:1800000,ids:{}},'31j':{step:7200000,ids:{}},'365j':{step:86400000,ids:{}}}};
 const paSeuil=p=>Object.assign({tp:85,deb:300},PA.seuils[p.id]||{});
 const paCh=k=>PA_CH.find(c=>c.k===k);
 const paVal=(p,k)=>{const x=PA.v[p.id];return x&&x[k]?x[k].v:null};
 const paFmt=(v,k)=>{const c=paCh(k);if(v===undefined||v===null||!isFinite(v))return'—';return(c.d?(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}):fmt(v))+' '+c.u};
-function paEtat(p){const x=PA.v[p.id];if(!x||!x.tp)return'old';if(PA.live.has(p.id)&&Date.now()-x.tp.t>5*60000)return'old';const s=paSeuil(p),d=paVal(p,'deb');if(d!==null&&d<s.deb)return'arret';return x.tp.v<s.tp?'alm':'prod'}
+function paEtat(p){const x=PA.v[p.id];if(!x||!x.tp)return PA.live.has(p.id)?'old':'none';if(PA.live.has(p.id)&&Date.now()-x.tp.t>5*60000)return'old';const s=paSeuil(p),d=paVal(p,'deb');if(d!==null&&d<s.deb)return'arret';return x.tp.v<s.tp?'alm':'prod'}
 /* démo : production 5 h 30 - 20 h 30 avec arrêts courts, valeurs proches du relevé Data Reviewer (90,1 / 92,1 / 2 989 L/h / 86,6) */
 function paDemoVal(i,k,t){const p=PA_L[i],d=new Date(t),h=d.getHours()+d.getMinutes()/60,m=t/60000,on=h>=5.5+.25*i&&h<20.5-.25*i&&((m+i*47)%240)>20;
  if(k==='deb')return on?Math.round(p.deb*(1+.006*Math.sin(m/3+i))):0;
@@ -895,8 +924,12 @@ function paDraw(svg,p,per,big){const W=svg.clientWidth||300,H=svg.clientHeight||
   if(db.moy.length>1)o+=`<path d="${path(db.moy,db.gap,YD)}" fill="none" stroke="#1f7fbf" stroke-width="1.8"/>`;
   let lx=m.l;for(const z of ser){const t=z.c.nom+(z.long?' (moyenne)':'');o+=`<line x1="${lx}" x2="${lx+20}" y1="13" y2="13" stroke="${z.c.col}" stroke-width="2.4"/><text x="${lx+26}" y="17" font-size="12.5" fill="#47545c">${t}</text>`;lx+=36+t.length*6.4}
   if(ser.some(z=>z.min))o+=`<text x="${lx}" y="17" font-size="12.5" fill="#47545c">╍ minimum T° pasto</text>`;
-  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="${(yb-8).toFixed(1)}" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`}
+  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="${(yb-8).toFixed(1)}" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`;
+  svg.__YD=YD}
  svg.innerHTML=o;
+ {const hs=[];for(const z of ser){hs.push({nom:z.c.nom,col:z.c.col,p:z.moy,gap:z.gap,Y,fmt:v=>paFmt(v,z.c.k)});if(z.min&&z.c.k==='tp')hs.push({nom:'Minimum T° pasto',col:z.c.col,p:z.min,gap:z.gap,Y,fmt:v=>paFmt(v,'tp')})}
+  const dbs=db.moy.length>1?{nom:'Débit',col:'#1f7fbf',p:db.moy,gap:db.gap,Y:big?svg.__YD:(()=>m.t+hT),fmt:v=>paFmt(v,'deb')}:null;if(dbs)hs.push(dbs);
+  chHov(svg,{x0:m.l,x1:W-m.r,y0:m.t,y1:H-m.b,t0,t1:now,long:ser.some(z=>z.long),ser:hs})}
  if(st){const a=ser.find(z=>z.c.k==='tp');if(!a){st.textContent='';return}let mn=1e9,mx=-1e9,sm=0;for(const x of a.moy){if(x[1]<mn)mn=x[1];if(x[1]>mx)mx=x[1];sm+=x[1]}if(a.min)for(const x of a.min)if(x[1]<mn)mn=x[1];
   const n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1});st.textContent=`${p.court} · T° pasteurisation sur la période (arrêts compris) : min ${n1(mn)} · moy. ${n1(sm/a.moy.length)} · max ${n1(mx)} °C`}}
 PA.tip=id=>{const p=PA_L.find(x=>x.id===id);return p.court+' · T° pasto '+paFmt(paVal(p,'tp'),'tp')+' · '+PA_ST[paEtat(p)].t};
@@ -910,7 +943,7 @@ PA.render=()=>{const p=PA.sel,d=$('detail'),ae=document.activeElement;if(!PA.dir
  const e_=paEtat(p),st=PA_ST[e_],s=paSeuil(p),S_=paStats(p),live=PA.live.has(p.id),x=(PA.v[p.id]||{}).tp,
   n1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}),hh=v=>Math.floor(v)+' h '+String(Math.round((v%1)*60)).padStart(2,'0');
  d.innerHTML=`<div class="row"><span class="t">${p.nom}</span><span class="pill" style="--st:var(${st.c})">${st.t}</span></div>
- <div class="sub">${p.ligne} · ${live?'enregistreur Eurotherm nanodac, en direct':'pas encore relié : valeurs de démonstration'}</div>
+ <div class="sub">${p.ligne} · ${live?'enregistreur Eurotherm nanodac, en direct':'pas encore raccordé : aucune donnée'}</div>
  <div class="kv" style="grid-template-columns:1fr 1fr">${PA_CH.map(c=>`<div><span>${c.nom.toUpperCase()}</span><b class="frbig" style="color:${c.k==='tp'?`var(${st.c})`:'var(--ink)'}" data-c="${c.k}"></b></div>`).join('')}</div>
  <svg class="frch" id="paCh" role="img" aria-label="Courbes des températures sur 24 heures"></svg>
  <div class="kv k4"><div><span>MIN 24 H</span><b data-mn></b></div><div><span>MOY.</span><b data-my></b></div><div><span>MAX</span><b data-mx></b></div><div><span>SOUS SEUIL</span><b data-ss></b></div></div>
@@ -922,7 +955,7 @@ PA.render=()=>{const p=PA.sel,d=$('detail'),ae=document.activeElement;if(!PA.dir
  const q=k=>d.querySelector(`[data-${k}]`);for(const c of PA_CH)d.querySelector(`[data-c="${c.k}"]`).textContent=paFmt(paVal(p,c.k),c.k);
  q('mn').textContent=S_?n1(S_.mn):'—';q('my').textContent=S_?n1(S_.my):'—';q('mx').textContent=S_?n1(S_.mx):'—';q('ss').textContent=S_?S_.sous+' min':'—';
  q('pr').textContent=S_?hh(S_.prod):'—';q('vo').textContent=S_?fmt(S_.vol)+' L':'—';
- q('last').textContent=live?(x?'Dernière mesure : '+new Date(x.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+PA.etat:'Pas encore de mesure reçue'):'Démo : valeurs simulées. Le direct arrivera avec l’export automatique du PC XP (pasto_mqtt.py).';
+ q('last').textContent=live?(x?'Dernière mesure : '+new Date(x.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+PA.etat:'Pas encore de mesure reçue'):'Pas encore raccordé : les mesures s’afficheront dès l’export automatique du PC XP (pasto_mqtt.py).';
  $('paMin').value=s.tp;$('paDeb').value=s.deb;
  $('paOk').onclick=()=>{const a=parseFloat($('paMin').value),b=parseFloat($('paDeb').value);PA.seuils[p.id]={tp:isFinite(a)?a:85,deb:isFinite(b)?b:300};frSS('bis_pa_seuils',PA.seuils);PA.dirty=PA.db=true;PA.render();PA.bigDraw()};
  $('paBigB').onclick=PA.openBig;$('paCsv').onclick=()=>PA.csv($('paCsv'));
@@ -941,13 +974,13 @@ PA.hud=()=>{const L=$('paList');if(!L)return;
   L.querySelectorAll('.frrow').forEach(b=>b.onclick=()=>{const p=PA_L.find(x=>x.id===b.dataset.pa);window.__flyPa&&window.__flyPa(p.id);PA.select(p)})}
  const bk=String(Math.floor(Date.now()/30000));
  for(const p of PA_L){const b=L.querySelector(`[data-pa="${p.id}"]`),e_=paEtat(p),st=PA_ST[e_];b.style.setProperty('--st',`var(${st.c})`);
-  b.querySelector('[data-v]').textContent=paFmt(paVal(p,'tp'),'tp');b.querySelector('[data-d]').textContent=st.t+' · '+paFmt(paVal(p,'deb'),'deb')+(PA.live.has(p.id)?'':' · démo');
+  b.querySelector('[data-v]').textContent=paFmt(paVal(p,'tp'),'tp');b.querySelector('[data-d]').textContent=st.t+' · '+paFmt(paVal(p,'deb'),'deb')+(PA.live.has(p.id)?'':'');
   if(b.dataset.b!==bk||PA.db){b.dataset.b=bk;b.querySelector('[data-s]').setAttribute('d',paSpark(p))}b.classList.toggle('alm',e_==='alm');b.setAttribute('aria-pressed',PA.sel===p)}
- $('paEtat').textContent=PA.live.size?PA.etat+(PA.live.size<PA_L.length?' · les autres pasteurisateurs restent en démo':''):'Démo : en attente de l’export automatique du PC XP.';
- const sb=$('paSrc');sb.textContent=PA.live.size?'DIRECT':'DÉMO';sb.className='frsrc '+(PA.live.size?'live':'demo');
+ $('paEtat').textContent=PA.live.size?PA.etat+(PA.live.size<PA_L.length?' · les autres pasteurisateurs ne sont pas encore raccordés':''):'En attente de l’export automatique du PC XP.';
+ const sb=$('paSrc');sb.textContent=PA.live.size?'DIRECT':'EN ATTENTE';sb.className='frsrc '+(PA.live.size?'live':'demo');
  if(PA.sel)PA.synUpd();if(PA.db)PA.bigDraw()};
 $('frPer').addEventListener('change',()=>{FR.per=$('frPer').value;PA.db=true;PA.bigDraw()});
-paDemoInit();setInterval(paDemoTick,30000);
+/* plus de valeurs de démonstration : un pasteurisateur non raccordé reste gris « Non raccordé » */
 
 /* ============ OPTIMISATION RENDU 3D ============
    - fusion automatique des géométries fixes, regroupées par matériau :
@@ -1081,7 +1114,7 @@ function stackLight(g,x,y,z){cyl(.02,.02,.3,M.dark,x,y+.15,z,g,8);const cols=[0x
   mats.forEach((mt,i)=>{const s=new T.Mesh(new T.CylinderGeometry(.055,.055,.11,14),mt);s.position.set(x,y+.36+i*.118,z);g.add(s)});cyl(.06,.06,.03,M.black,x,y+.36+4*.118-.04,z,g,14);return{run:mats[0],warn:mats[1],fault:mats[2],repair:mats[3]}}
 function regist(m,g,w_,h,d,cx=0,cz=0,lp){const p=new T.Mesh(new T.BoxGeometry(w_,h,d),M.hit);p.position.set(cx,h/2,cz);p.userData.m=m;g.add(p);pick.push(p);m.group=g;m.pickMesh=p;
   const L=lp||new T.Vector3(cx+w_/2-.12,h,cz+d/2-.12);m.lamps=stackLight(g,L.x,L.y,L.z)}
-function setLamps(m,tNow){const L=m.lamps;if(!L)return;const s=m.shown,k=s==='idle'?'':s==='run'?'run':s==='fault'?'fault':s==='repair'?'repair':'warn';
+function setLamps(m,tNow){const L=m.lamps;if(!L)return;const s=mSt(m)==='none'?'idle':m.shown,k=s==='idle'?'':s==='run'?'run':s==='fault'?'fault':s==='repair'?'repair':'warn';
   for(const n in L)L[n].emissiveIntensity=n!==k?.04:k==='fault'?(Math.sin(tNow*9)>0?4:.2):k==='warn'?(Math.sin(tNow*4)>-.3?2.6:.3):2.6}
 const glassMat=new T.MeshStandardMaterial({color:0xd7ece2,transparent:true,opacity:.5,roughness:.06,metalness:.15,depthWrite:false});
 const gP=[[0,0],[.17,0],[.19,.03],[.19,.6],[.16,.72],[.07,.84],[.06,1]].map(p=>new T.Vector2(p[0],p[1])),jP=[[0,.02],[.165,.02],[.165,.6],[.14,.7],[0,.7]].map(p=>new T.Vector2(p[0],p[1]));
@@ -1276,7 +1309,7 @@ for(const l of LIGNES){
   l.caseGeo=new T.BoxGeometry(l.cw,.3,l.cd);const o=new T.Object3D();
   l.g=bottleSet(l,420,true);l.eg=bottleSet(l,680,false);l.fx=bottleSet(l,40,true);l.tb=bottleSet(l,110,true);
   l.rack3d=new T.InstancedMesh(new T.BoxGeometry(1,1.5,1.05),M.card,15);l.rack3d.castShadow=true;for(let i=0;i<15;i++){const q=rackPos(l,i);o.position.set(q.x,q.y+.86,q.z);o.updateMatrix();l.rack3d.setMatrixAt(i,o.matrix)}l.rack3d.count=l.rack;scene.add(l.rack3d);
-  l.signTex={g:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#1d272d',fg:'#f1f3f4'}),v:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#2c7a4b',fg:'#f1f3f4'}),r:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#c22b1c',fg:'#f1f3f4'})};
+  l.signTex={g:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#1d272d',fg:'#f1f3f4'}),v:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#2c7a4b',fg:'#f1f3f4'}),r:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#c22b1c',fg:'#f1f3f4'}),n:txtTex([{t:l.nom.toUpperCase(),s:96,y:.5}],768,128,{bg:'#6b777e',fg:'#f1f3f4'})};
   const sp=new T.Sprite(new T.SpriteMaterial({map:l.signTex.g}));sp.scale.set(5.4,.9,1);sp.position.set(l.fim.mid.x,l.id==='TP'?5.9:4.8,l.fim.mid.z);scene.add(sp);l.sign=sp;
 }
 /* postes de fin de ligne */
@@ -1736,17 +1769,27 @@ function buildPastos(){
    const r1=wp(R.ret,4.52);aerien([wp(R.ret,.25),r1,new T.Vector3(t2.x,4.52,r1.z),new T.Vector3(t2.x,4.52,t2.z),t2.clone()],.035,M.inox);
    for(const q of[tgt,t2]){cyl(.075,.075,.04,M.inoxB,q.x,3.22,q.z,scene,14);cyl(.06,.06,.14,M.inox,q.x,3.75,q.z,scene,12)}
    cyl(.07,.07,.12,blueT,tgt.x,3.95,tgt.z,scene,14);box(.12,.12,.12,M.dark,tgt.x,4.06,tgt.z);
-   const cv=document.createElement('canvas');cv.width=640;cv.height=72;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
-   const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.renderOrder=5;sp.position.set(C.x,3.6,C.z);sp.userData.pa=o.id;sp.visible=false;
+   const cv=document.createElement('canvas');cv.width=580;cv.height=180;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
+   const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.renderOrder=5;sp.center.set(.5,0);sp.position.set(C.x,2.75,C.z);sp.userData.pa=o.id;scene.add(sp);PA.pick.push(sp);
    g.traverse(m=>{if(m.material===M.hit)m.userData.pa=o.id});PA.obj[o.id]={g,sp,cv,tx,key:''};
    return{id:o.id,court:o.court,c:C,ry:o.ry}})}
 const PASTOS=buildPastos();
 {const FT='"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif',rr=(g,x,y,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)};
- PA.draw3d=now=>{for(const p of PA_L){const O=PA.obj[p.id];if(!O)continue;const e_=paEtat(p),st=PA_ST[e_],live=PA.live.has(p.id),bl=Math.floor(now/450)%2===0,col=e_==='prod'?'#2c7a4b':e_==='alm'&&bl?'#c22b1c':'#1d272d',key=col;
-   if(key!==O.key){O.key=key;let g=O.cv.getContext('2d');const F='700 96px '+FT;
-     if(!O.w){g.font=F;O.w=Math.ceil(g.measureText(p.court).width+90);O.cv.width=O.w;O.cv.height=128;g=O.cv.getContext('2d')}
-     const W=O.cv.width,H=128;g.clearRect(0,0,W,H);g.fillStyle=col;g.fillRect(0,0,W,H);g.fillStyle='#f1f3f4';g.font=F;g.textAlign='center';g.textBaseline='middle';g.fillText(p.court,W/2,H*.5);O.tx.needsUpdate=true}
-   O.sp.scale.set(.9*O.cv.width/128,.9,1)}};
+ const PA_GR={prod:['#0f3d25','#2c8a55'],alm:['#5e0f0a','#d0342a'],gris:['#2c3439','#6b777e']};
+ PA.draw3d=now=>{const bl=Math.floor(now/450)%2===0;
+  for(const p of PA_L){const O=PA.obj[p.id];if(!O)continue;const e_=paEtat(p),st=PA_ST[e_],s=paSeuil(p),v=paVal(p,'tp'),txt=v===null?'—':paFmt(v,'tp'),
+    gr=e_==='prod'?PA_GR.prod:e_==='alm'?(bl?PA_GR.alm:PA_GR.gris):PA_GR.gris,key=e_+'|'+txt+'|'+gr[1]+'|'+s.tp;
+   if(key!==O.key){O.key=key;const g=O.cv.getContext('2d'),W=580,H=180;g.clearRect(0,0,W,H);
+     g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=14;g.shadowOffsetY=4;const lh=g.createLinearGradient(0,0,W,0);lh.addColorStop(0,gr[0]);lh.addColorStop(1,gr[1]);g.fillStyle=lh;rr(g,10,8,W-20,H-26,30);g.fill();
+     g.beginPath();g.moveTo(W/2-18,H-19);g.lineTo(W/2+18,H-19);g.lineTo(W/2,H-3);g.fill();g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
+     g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=2;rr(g,10,8,W-20,H-26,30);g.stroke();
+     g.fillStyle=e_==='prod'?'#8ff0b5':'#ffffff';g.beginPath();g.arc(50,50,11,0,7);g.fill();
+     g.textBaseline='middle';g.textAlign='left';g.fillStyle='rgba(255,255,255,.9)';g.font='600 34px '+FT;g.fillText(p.court,74,51);
+     if(e_!=='prod'){g.textAlign='right';g.font='700 28px '+FT;g.fillText(st.t.toUpperCase(),W-40,51);g.textAlign='left'}
+     g.fillStyle='#fff';g.font='500 68px "IBM Plex Mono",ui-monospace,Menlo,monospace';g.fillText(txt,34,118);
+     g.textAlign='right';g.fillStyle='rgba(255,255,255,.78)';g.font='500 24px '+FT;g.fillText(e_==='none'?'':'seuil '+paFmt(s.tp,'tp'),W-36,122);g.textAlign='left';
+     O.tx.needsUpdate=true}
+   const kk=clamp(cam.position.distanceTo(O.sp.position)/30,1,2.1);O.sp.scale.set(4.5*kk,1.4*kk,1)}};
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in PA.obj)PA.obj[k].key=''});
  const PB=new T.Box3(),PV=new T.Vector3(),PC=new T.Vector3();
  window.__placePa=id=>{const O=PA.obj[id];if(!O)return;PB.setFromObject(O.g);PB.getSize(PV);PB.getCenter(PC);selBox.visible=true;selBox.scale.copy(PV).addScalar(.14);selBox.position.copy(PC)};
@@ -1783,7 +1826,7 @@ canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel'
 canvas.addEventListener('wheel',ev=>{ev.preventDefault();gc.r=clamp(gc.r*Math.exp(ev.deltaY*.001),1.5,170);clearPressed()},{passive:false});
 const ray=new T.Raycaster(),nd=new T.Vector2(),all=[...pick,...hover3,...FR.pick,...PA.pick];
 function hitAt(ev){const r=canvas.getBoundingClientRect();nd.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam);const h=ray.intersectObjects(all,false)[0];return h?h.object:null}
-function hover(ev){const h=hitAt(ev),tip=$('tip'),m=h&&h.userData.m;canvas.classList.toggle('hit',!!(m||(h&&(h.userData.fr||h.userData.pa))));if(h){const r=stage.getBoundingClientRect();tip.textContent=h.userData.pa?(h.userData.label?h.userData.label+' · ':'')+PA.tip(h.userData.pa):h.userData.fr?FR.tip(h.userData.fr):m?`${m.nom} · ${ST[m.shown].t}`:h.userData.label;tip.style.left=(ev.clientX-r.left)+'px';tip.style.top=(ev.clientY-r.top)+'px';tip.hidden=false}else tip.hidden=true}
+function hover(ev){const h=hitAt(ev),tip=$('tip'),m=h&&h.userData.m;canvas.classList.toggle('hit',!!(m||(h&&(h.userData.fr||h.userData.pa))));if(h){const r=stage.getBoundingClientRect();tip.textContent=h.userData.pa?(h.userData.label?h.userData.label+' · ':'')+PA.tip(h.userData.pa):h.userData.fr?FR.tip(h.userData.fr):m?`${m.nom} · ${ST[mSt(m)].t}`:h.userData.label;tip.style.left=(ev.clientX-r.left)+'px';tip.style.top=(ev.clientY-r.top)+'px';tip.hidden=false}else tip.hidden=true}
 function resize(){const w_=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w_,h,false);cam.aspect=w_/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();setView('ens',true);
 
@@ -1826,7 +1869,7 @@ function drawLine(l,tNow){
   setCount(fx,m)}
   l.rack3d.count=l.rack;
   l.sign.visible=cam.position.distanceTo(l.sign.position)>14;
-  {const s=l.st,bl=Math.floor(performance.now()/450)%2===0,tx=(s==='fault'||s==='repair')?(bl?l.signTex.r:l.signTex.g):s==='idle'?l.signTex.g:l.signTex.v;if(l.sign.material.map!==tx)l.sign.material.map=tx}
+  {const s=CPT[l.id]?l.st:'none',bl=Math.floor(performance.now()/450)%2===0,tx=s==='none'?l.signTex.n:(s==='fault'||s==='repair')?(bl?l.signTex.r:l.signTex.g):s==='idle'?l.signTex.g:l.signTex.v;if(l.sign.material.map!==tx)l.sign.material.map=tx}
   for(const mm of l.ordre)setLamps(mm,tNow);
 }
 function drawFruit(tNow){
@@ -1889,19 +1932,9 @@ function select(m,l){FR.sel=null;PA.sel=null;document.querySelector('.app').clas
 function renderDetail(){
   if(PA.sel){PA.render();return}
   if(FR.sel){FR.render3();return}
-  const m=selected,l=synL,job=m.job,x=[];
-  x.push(`<div class="row"><span class="t">${m.nom}</span>${pill(m.shown)}</div><div class="sub">${m.lines.map(q=>q.nom).join(' · ')}</div>`);
-  const rows=[['Passages',fmt(m.pass)],['Arrêt ce poste',mmss(m.down)]];
-  if(m.kind==='jet')rows.push(['Marquage','code imprimé sur bouchon']);
-  if(m.kind==='emb'||m.kind==='ape'){const seen=new Set(),NM={ape:'Table sortie APE',pal:'Tambour',man:'Tambour'};
-    for(const q of m.lines)for(const st of q.sts){if(seen.has(st)||(m.kind==='ape')!==(st.t==='ape'))continue;seen.add(st);
-      rows.push([NM[st.t],st.tq+' / '+st.tcap+(st.t==='ape'?' cartons':' bouteilles')]);rows.push([st.t==='pal'?'Palox':'Palette',st.stack+' / '+st.palCap+(st.t==='pal'?' bouteilles':' cartons')])}}
-  if(m.kind==='pal'){rows.push(['Bouteilles sur table',Math.max(0,l.buf)]);rows.push(['Couches sur palette',l.layers+' / '+l.dep.Lmax])}
-  rows.push(['Technicien',techOf(m).l.court+(techOf(m).job&&techOf(m).job.m===m?' · sur place':'')]);
-  x.push('<div style="display:grid;gap:2px">'+rows.map(r=>`<div class="row sub"><span>${r[0]}</span><span style="font-family:var(--mono);color:var(--ink)">${r[1]}</span></div>`).join('')+'</div>');
-  if(job)x.push(`<div class="sub"><b>${job.id}</b> · ${job.cause}. Demande ${job.st==='attente'?'en attente du technicien':job.st==='en route'?'prise en charge, technicien en route':'en cours de réparation'}.</div>`);
-  x.push(`<button class="act" id="brk" ${m.state!=='run'?'disabled':''}>Simuler une panne</button>`);
-  const d=$('detail');d.innerHTML=x.join('');const b=$('brk');if(b)b.onclick=()=>{breakdown(m);renderDetail()};
+  const m=selected,d=$('detail'),k=m.nom+'|'+mSt(m);if(d.dataset.k===k&&!d.dataset.fr&&!d.dataset.pa)return;d.dataset.k=k;delete d.dataset.fr;delete d.dataset.pa;
+  d.innerHTML=`<div class="row"><span class="t">${m.nom}</span>${pill(mSt(m))}</div><div class="sub">${m.lines.map(q=>q.nom).join(' · ')}</div>
+  <div class="note">Pas encore de données machine : l'état, les passages et les arrêts s'afficheront après raccordement des compteurs.</div>`;
 }
 const mmss=s=>{s=Math.round(s);return String(Math.floor(s/60)).padStart(2,'0')+' min '+String(s%60).padStart(2,'0')+' s'};
 const hhmm=d=>d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -1910,23 +1943,12 @@ function renderLog(){
   $('log').innerHTML=sim.log.slice(0,10).map(j=>`<div class="ev"><time>${hhmm(j.t0)}</time><span class="st" style="--st:var(${c[j.st]})">${j.st==='clôturée'?'Clôturée':j.st==='attente'?'En attente':j.st==='en route'?'En route':'En cours'}</span><span class="m"><b>${j.id}</b> ${j.m.nom} : ${j.cause}</span></div>`).join('');
 }
 function hud(){
-  $('clock').textContent=`Poste ${sim.poste} · ${simDate().toLocaleDateString('fr-FR')} ${hhmm(simDate())}`;
-  for(const l of LIGNES){
-    const e=lineEls[l.id],run=Math.max(1,l.req-l.downT),gross=l.good+l.rej;
-    const D=run/l.req,P=Math.min(1,gross/(l.cad/3600*run)),Q=l.good/Math.max(1,gross);
-    const key=l.st;if(key!==e.last){e.st.innerHTML=pill(l.st);e.last=key}
-    e.cad.textContent=fmt(Math.min(l.cad,l.ema<60?0:l.ema));
-    e.bf.textContent=fmt(l.filled);e.bc.textContent=fmt(Math.min(l.cad,l.emaB<60?0:l.emaB));{const rB=Math.max(1,l.req-l.downB),DB=rB/l.req,gB=l.filled+l.rej,PB=Math.min(1,gB/(l.cad/3600*rB)),QB=l.filled/Math.max(1,gB);
-      e.bd.textContent=(DB*100).toFixed(1)+' %';e.bp.textContent=(PB*100).toFixed(1)+' %';e.bt.textContent=(DB*PB*QB*100).toFixed(1)+' %'}
-    e.good.textContent=fmt(l.good);e.trs.textContent=(D*P*Q*100).toFixed(1)+' %';
-    e.d.textContent=(D*100).toFixed(1)+' %';e.p.textContent=(P*100).toFixed(1)+' %';
-  }
-  if(stripDirty){stripDirty=false;for(const l of LIGNES){const e=lineEls[l.id];const lab={run:'Marche',warn:'Saturé ou famine',fault:'Panne',repair:'Intervention'};
-    e.strip.innerHTML=l.strip.map((s,i)=>`<i class="${s}" title="-${(40-i)*15} s : ${lab[s]}"></i>`).join('');
-    const c=l.strip.filter(s=>s==='run').length;e.strip.setAttribute('aria-label',`${c} tranches sur ${l.strip.length} en marche sur les 10 dernières minutes`)}}
-  if(logDirty){logDirty=false;renderLog()}
+  const now=new Date();$('clock').textContent=`${now.toLocaleDateString('fr-FR')} ${hhmm(now)}`;
+  for(const l of LIGNES){const e=lineEls[l.id];if(e.last==='none')continue;e.last='none';e.st.innerHTML=pill('none');
+    for(const k of['cad','bf','bc','bd','bp','bt','good','trs','d','p'])if(e[k])e[k].textContent='—';
+    e.strip.innerHTML='';e.strip.setAttribute('aria-label','Pas de données')}
   renderDetail();FR.hud2();PA.hud();
-  if(!FR.sel&&!PA.sel)[...$('syn').children].forEach(b=>{const m=synL.m[b.dataset.m],x=ST[m.shown],d=b.querySelector('.dot');d.style.setProperty('--st',`var(${x.c})`);d.textContent=x.ic+' '+x.t});
+  if(!FR.sel&&!PA.sel)[...$('syn').children].forEach(b=>{const m=synL.m[b.dataset.m];if(!m)return;const x=ST[mSt(m)],d=b.querySelector('.dot');d.style.setProperty('--st',`var(${x.c})`);d.textContent=x.t});
 }
 buildHud();hud();setInterval(()=>{if(!document.hidden)hud()},500);
 {const app=document.querySelector('.app'),b=$('fullBtn'),ico=$('fullIco');b.onclick=()=>{const on=app.classList.toggle('full');b.setAttribute('aria-pressed',on);const t=on?'Afficher les panneaux':'Masquer les panneaux';b.title=t;b.setAttribute('aria-label',t);ico.setAttribute('d',on?'M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4':'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4')}}
