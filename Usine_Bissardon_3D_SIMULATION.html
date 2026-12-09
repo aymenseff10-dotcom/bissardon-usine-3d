@@ -107,6 +107,9 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
 #frBig{display:flex!important;flex-direction:column}#frBig[hidden]{display:none!important}
 .frbh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.frbh .t{flex:1;min-width:0}
 .frper{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.frperso{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}.frperso label{display:flex;align-items:center;gap:5px}
+.frperso input{font:inherit;font-size:14px;min-height:32px;border:1px solid var(--line);background:#fff;padding:2px 6px;border-radius:2px;color:var(--ink)}
+.frperso button{min-height:32px}
 .frper select{font:inherit;font-size:15px;min-height:32px;border:1px solid var(--line);background:#fff;padding:3px 8px;border-radius:2px;color:var(--ink)}
 #frBigStat{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);min-height:16px}
 #frBigS{flex:1 1 auto;height:auto!important;min-height:220px}
@@ -160,7 +163,7 @@ svg.frch,#frBigS{cursor:crosshair}
     <canvas id="gl" role="img" aria-label="Vue 3D du site de Saint-Paul-en-Jarez : quai et frigos, ateliers fruits, assemblage, embouteillage, emballage et expédition"></canvas>
     <div class="hint">Glisser : tourner · Molette : zoom · Clic droit : déplacer · Clic sur une ligne : détail</div>
     <div class="tip" id="tip" hidden></div>
-    <div id="frBig" hidden><div class="frbh"><span class="t" id="frBigT"></span><label class="frper" id="frPerL">Période <select id="frPer"><option value="1h">1 heure</option><option value="24h">24 heures</option><option value="7j">1 semaine</option><option value="31j">1 mois</option><option value="365j">1 an</option></select></label><button id="frBigX">Fermer</button></div><div id="frBigStat"></div><svg id="frBigS" role="img" aria-label="Courbe des températures"></svg><div id="frReg" hidden></div></div>
+    <div id="frBig" hidden><div class="frbh"><span class="t" id="frBigT"></span><label class="frper" id="frPerL">Période <select id="frPer"><option value="1h">1 heure</option><option value="24h">24 heures</option><option value="7j">1 semaine</option><option value="31j">1 mois</option><option value="365j">1 an</option><option value="perso">Personnalisée…</option></select></label><span class="frperso" id="frPersoL" hidden><label>Du <input type="date" id="frD0"> <input type="time" id="frH0" step="60"></label><label>au <input type="date" id="frD1"> <input type="time" id="frH1" step="60"></label><button id="frPersoOk">Afficher</button></span><button id="frBigX">Fermer</button></div><div id="frBigStat"></div><svg id="frBigS" role="img" aria-label="Courbe des températures"></svg><div id="frReg" hidden></div></div>
     <div class="views" id="views" role="group" aria-label="Vues caméra"></div>
     <button id="fullBtn" type="button" aria-pressed="false" aria-label="Masquer les panneaux" title="Masquer les panneaux"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path id="fullIco" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
   </main>
@@ -734,6 +737,14 @@ FR.hud2=()=>{const L=$('frList');if(!L)return;const bk=Math.floor(Date.now()/300
 const FR_CFG={1:['CF QUAI #1',1,2,1,'2 et 12',1],2:['S2 CF QUAI #1',1,4,0,'',0],4:['CF MP #2',2,2,1,'15 et 25',1],5:['S2 CF MP #2',2,4,0,'',1],7:['CF PF F#3',3,2,1,'28 et 38',1],8:['S2 CF PF F#3',3,4,0,'',1],
   10:['CF 1 - #4',4,2,1,'41 et 51',1],11:['S2 CF 1 - #4',4,4,0,'',1],13:['CF 2 - #5',5,2,1,'54 et 64',1],14:['S2 CF 2 - #5',5,4,0,'',1],16:['CF 2 - #6',6,2,1,'67 et 77',1],17:['S2 CF 2 - #6',6,4,0,'',0]};
 const FR_PER={'1h':{ms:3600000,gap:300000},'24h':{ms:86400000,gap:900000},'7j':{ms:7*86400000,long:1},'31j':{ms:31*86400000,long:1},'365j':{ms:365*86400000,long:1}};
+/* période personnalisée : date + heure de début et de fin */
+FR_PER.perso={custom:1,ms:86400000};
+{const pp=frLS('bis_fr_perso',null),n=Date.now();if(pp&&pp.t1>pp.t0){FR_PER.perso.t0=pp.t0;FR_PER.perso.t1=pp.t1}else{FR_PER.perso.t0=n-86400000;FR_PER.perso.t1=n}FR_PER.perso.ms=FR_PER.perso.t1-FR_PER.perso.t0}
+const frWin=P=>P.custom?[P.t0,P.t1]:[Date.now()-P.ms,Date.now()];
+/* source la plus fine qui couvre le début demandé : mesures brutes (≈ 24 h), puis moyennes 7 j (30 min), 31 j (2 h), 365 j (1 jour) */
+function frPk(t0,brut,hasLong){const n=Date.now(),b=brut&&brut.length?brut[0][0]:n;if(t0>=b-600000)return'';
+  for(const[k,d]of[['7j',7],['31j',31],['365j',365]])if(t0>=n-d*86400000&&hasLong(k))return k;
+  for(const k of['365j','31j','7j'])if(hasLong(k))return k;return''}
 FR.per=frLS('bis_fr_per','24h');if(!FR_PER[FR.per])FR.per='24h';FR.big='courbe';FR.hl=null;
 function frLong(d){if(!d||!d.series)return;const out={};
   for(const k in d.series){const S=d.series[k],t0=frT(S.t0),p=(+S.pas_min||30)*60000;if(!isFinite(t0))continue;out[k]={step:p};
@@ -751,16 +762,25 @@ function frDemoFin(){const now=Date.now();for(const n in FR_DEMO){const h=FR.h[n
   for(let t=now-7200000;t<=now;t+=60000)m.set(t,frDemoVal(+n,t));FR.h[n]=[...m.entries()].sort((a,b)=>a[0]-b[0])}}
 {const _f=frLiveMode;frLiveMode=function(){if(FR.mode!=='live')FR.hl=null;_f()}}
 setInterval(()=>{if(FR.mode!=='demo')return;const now=Date.now();for(const n in FR_DEMO){const h=FR.h[n];if(h){const v=frDemoVal(+n,now);h.push([now,v]);FR.v[n]={v,t:now}}}FR.dirty=FR.db=true},60000);
-function frSeries(n,per){const P=FR_PER[per],now=Date.now(),t0=now-P.ms;
-  if(P.long&&FR.hl&&FR.hl[per]&&FR.hl[per][n]){const L=FR.hl[per][n];return{moy:L.moy.filter(x=>x[0]>=t0),max:L.max.filter(x=>x[0]>=t0),gap:FR.hl[per].step*2.5,long:1}}
-  return{moy:(FR.h[n]||[]).filter(x=>x[0]>=t0&&!frHS(x[1])),max:null,gap:P.gap||900000,manque:!!P.long}}
-function frTicks(t0,t1,per,W){const o=[],d=new Date(t0),p2=x=>String(x).padStart(2,'0');
+function frSeries(n,per){const P=FR_PER[per],[t0,t1]=frWin(P),in_=x=>x[0]>=t0&&x[0]<=t1;
+  const pk=P.custom?frPk(t0,FR.h[n],k=>!!(FR.hl&&FR.hl[k]&&FR.hl[k][n])):(P.long?per:'');
+  if(pk&&FR.hl&&FR.hl[pk]&&FR.hl[pk][n]){const L=FR.hl[pk][n];return{moy:L.moy.filter(in_),max:L.max.filter(in_),gap:FR.hl[pk].step*2.5,long:1}}
+  return{moy:(FR.h[n]||[]).filter(x=>in_(x)&&!frHS(x[1])),max:null,gap:P.custom?(t1-t0>3*86400000?7200000:900000):(P.gap||900000),manque:!!P.long||(P.custom&&t0<Date.now()-26*3600000)}}
+function frTicksPerso(t0,t1,W){const o=[],p2=x=>String(x).padStart(2,'0'),sp=t1-t0,M=60000,Hh=3600000,J=86400000,nmax=Math.max(3,Math.floor(W/95));
+  const st=[10*M,15*M,30*M,Hh,2*Hh,3*Hh,6*Hh,12*Hh,J,2*J,7*J,14*J].find(x=>sp/x<=nmax);
+  if(!st){const d=new Date(t0);d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+1);const k=Math.ceil(sp/(30*J)/nmax);let i=0;
+    for(;+d<=t1;d.setMonth(d.getMonth()+1),i++)if(i%k===0)o.push([+d,d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'})]);return o}
+  const d=new Date(t0);if(st<J){d.setSeconds(0,0);const tz=d.getTimezoneOffset()*M;let t=Math.ceil((+d-tz)/st)*st+tz;let pj=-1;
+    for(;t<=t1;t+=st){const x=new Date(t),j=x.getDate();o.push([t,(j!==pj&&(sp>20*Hh||o.length===0)?p2(j)+'/'+p2(x.getMonth()+1)+' ':'')+p2(x.getHours())+':'+p2(x.getMinutes())]);pj=j}}
+  else{d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const k=st/J;let i=0;for(;+d<=t1;d.setDate(d.getDate()+1),i++)if(i%k===0)o.push([+d,p2(d.getDate())+'/'+p2(d.getMonth()+1)])}
+  return o}
+function frTicks(t0,t1,per,W){if(per==='perso')return frTicksPerso(t0,t1,W);const o=[],d=new Date(t0),p2=x=>String(x).padStart(2,'0');
   if(per==='1h'){d.setSeconds(0,0);d.setMinutes(Math.ceil(d.getMinutes()/10)*10);for(;+d<=t1;d.setMinutes(d.getMinutes()+10))o.push([+d,p2(d.getHours())+':'+p2(d.getMinutes())])}
   else if(per==='24h'){d.setMinutes(0,0,0);d.setHours(d.getHours()+1);const k=W>520?3:6;for(;+d<=t1;d.setHours(d.getHours()+1))if(d.getHours()%k===0)o.push([+d,p2(d.getHours())+' h'])}
   else if(per==='365j'){d.setHours(0,0,0,0);d.setDate(1);d.setMonth(d.getMonth()+1);let i=0;for(;+d<=t1;d.setMonth(d.getMonth()+1),i++)if(W>520||i%2===0)o.push([+d,d.toLocaleDateString('fr-FR',{month:'short'})])}
   else{d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const k=per==='7j'?1:(W>520?4:7);let i=0;for(;+d<=t1;d.setDate(d.getDate()+1),i++)if(i%k===0)o.push([+d,per==='7j'?d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}):p2(d.getDate())+'/'+p2(d.getMonth()+1)])}
   return o}
-function frDraw2(svg,f,per){const W=svg.clientWidth||600,H=svg.clientHeight||300,P=FR_PER[per],now=Date.now(),t0=now-P.ms,s=frSeuil(f),short=!P.long;
+function frDraw2(svg,f,per){const W=svg.clientWidth||600,H=svg.clientHeight||300,P=FR_PER[per],[t0,now]=frWin(P),s=frSeuil(f),short=!P.long;
   const pts=f.sats?[f.s1,f.s2]:short?[f.s1,f.s2]:[f.s1],cols=['#1f64a8','#66737b'];
   const ser=pts.map((n,i)=>Object.assign({n,c:cols[i],da:i?'5 4':''},frSeries(n,per))).filter(z=>z.moy.length>1);
   const vs=[];ser.forEach(z=>{z.moy.forEach(x=>vs.push(x[1]));if(z.max)z.max.forEach(x=>vs.push(x[1]))});for(const k of['min','max'])if(frOn(s[k]))vs.push(+s[k]);
@@ -778,7 +798,7 @@ function frDraw2(svg,f,per){const W=svg.clientWidth||600,H=svg.clientHeight||300
   const L1=f.sats?'Sat. 5':'Sonde 1',L2=f.sats?'Sat. 6':'Sonde 2',lg=[[cols[0],ser.some(z=>z.long)?L1+' · moyenne':L1+' (régulation)','']];
   if(ser.length>1)lg.push([cols[1],L2,'5 4']);if(ser.some(z=>z.max))lg.push(['#e08a3c','maximum','']);
   let lx=m.l;for(const[c,t,da]of lg){o+=`<line x1="${lx}" x2="${lx+22}" y1="13" y2="13" stroke="${c}" stroke-width="2.4" stroke-dasharray="${da}"/><text x="${lx+28}" y="17" font-size="12.5" fill="#47545c">${t}</text>`;lx+=40+t.length*6.6}
-  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="17" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`;
+  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="17" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : seules les dernières 24 h sont disponibles</text>`;
   svg.innerHTML=o;
   {const hs=[];ser.forEach((z,i)=>{const n=i?L2:L1;hs.push({nom:n+(z.long?' (moy.)':''),col:z.c,p:z.moy,gap:z.gap,Y,fmt:frFmt});if(z.max)hs.push({nom:n+' (max.)',col:'#e08a3c',p:z.max,gap:z.gap,Y,fmt:frFmt})});
    chHov(svg,{x0:m.l,x1:W-m.r,y0:m.t,y1:H-m.b,t0,t1:now,long:!!P.long&&ser.some(z=>z.long),ser:hs})}
@@ -804,11 +824,19 @@ function frRegRender(f){const R=$('frReg'),s=frSeuil(f),pts=[f.s1,f.s2],hd=f.sat
   $('frMin2').value=frOn(s.min)?s.min:'';$('frMax2').value=frOn(s.max)?s.max:'';
   $('frOk2').onclick=()=>{const a=$('frMin2').value.trim(),b=$('frMax2').value.trim();FR.seuils[f.id]={min:a===''?null:+a,max:b===''?null:+b};frSS('bis_fr_seuils',FR.seuils);FR.dirty=true;$('frOk2').textContent='Enregistré';setTimeout(()=>{const k=$('frOk2');if(k)k.textContent='Appliquer'},1500)};
   R.dataset.f=f.id}
-FR.openBig=mode=>{FR.big=mode;$('frBig').hidden=false;$('frReg').dataset.f='';FR.db=true;FR.bigDraw()};
+FR.openBig=mode=>{FR.big=mode;$('frBig').hidden=false;$('frReg').dataset.f='';FR.db=true;FR.bigDraw();frPersoUI()};
 FR.bigDraw=()=>{const b=$('frBig');if(!b||b.hidden||!FR.sel)return;FR.db=false;const f=FR.sel,reg=FR.big==='reg';
-  $('frBigT').textContent=f.nom+(reg?' · réglages':' · température');$('frPerL').hidden=reg;$('frBigStat').hidden=reg;$('frBigS').style.display=reg?'none':'';$('frReg').hidden=!reg;
+  $('frBigT').textContent=f.nom+(reg?' · réglages':' · température');$('frPerL').hidden=reg;$('frPersoL').hidden=reg||FR.per!=='perso';$('frBigStat').hidden=reg;$('frBigS').style.display=reg?'none':'';$('frReg').hidden=!reg;
   if(reg){if($('frReg').dataset.f!==f.id)frRegRender(f)}else frDraw2($('frBigS'),f,FR.per)};
-$('frPer').value=FR.per;$('frPer').onchange=()=>{FR.per=$('frPer').value;frSS('bis_fr_per',FR.per);FR.db=true;FR.bigDraw()};
+$('frPer').value=FR.per;$('frPer').onchange=()=>{FR.per=$('frPer').value;frSS('bis_fr_per',FR.per);frPersoUI();FR.db=true;FR.bigDraw()};
+function frPersoUI(){const on=FR.per==='perso',P=FR_PER.perso,L=$('frPersoL');L.hidden=!on||$('frPerL').hidden;if(!on)return;
+  const p2=x=>String(x).padStart(2,'0'),dd=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())},hh=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+  if(!L.dataset.init){L.dataset.init=1;$('frD0').value=dd(P.t0);$('frH0').value=hh(P.t0);$('frD1').value=dd(P.t1);$('frH1').value=hh(P.t1)}}
+$('frPersoOk').onclick=()=>{const g=(d,h)=>new Date($(d).value+'T'+($(h).value||'00:00')).getTime(),a=g('frD0','frH0'),b=g('frD1','frH1'),st=$('frBigStat');
+  if(!isFinite(a)||!isFinite(b)){st.textContent='Renseignez la date et l’heure de début et de fin.';return}
+  if(b<=a){st.textContent='La fin doit être après le début.';return}
+  const P=FR_PER.perso;P.t0=a;P.t1=b;P.ms=b-a;frSS('bis_fr_perso',{t0:a,t1:b});FR.db=PA.db=true;if(PA.sel)PA.bigDraw();else FR.bigDraw()};
+for(const id of['frD0','frH0','frD1','frH1'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('frPersoOk').click()});
 FR.render3=()=>{const f=FR.sel,d=$('detail');if(!FR.dirty&&d.dataset.fr===f.id)return;
   FR.dirty=false;d.dataset.fr=f.id;const e_=frEtat(f),st=FR_ST[e_],s=frSeuil(f),x2=FR.v[f.s2],S_=frStats(f,s),al=FR.alarmes.filter(a=>frSats(f).includes(a.sat)),sa=frSats(f);
   d.innerHTML=`<div class="row"><span class="t">${f.nom}</span><span class="pill" style="--st:var(${st.c})">${st.t}</span></div>
@@ -893,9 +921,10 @@ PA.msg=(tp,d)=>{if(!d)return;const known=id=>PA_L.some(p=>p.id===id);
     for(const c of PA_CH){const z=(S.pastos[id]||{})[c.k]||{},mk=a=>(Array.isArray(a)?a:[]).map((v,j)=>[t0+j*st+st/2,v]).filter(x=>x[1]!==null&&isFinite(+x[1])).map(x=>[x[0],+x[1]]);o[c.k]={moy:mk(z.moy),min:mk(z.min),max:mk(z.max)}}
     PA.hl[per].ids[id]=o}}}
  PA.dirty=PA.db=true};
-function paSeries(id,k,per){const P=FR_PER[per],now=Date.now(),t0=now-P.ms,H=PA.hl[per],L=P.long&&H&&H.ids[id]&&H.ids[id][k];
- if(L&&L.moy.length)return{moy:L.moy.filter(x=>x[0]>=t0),min:L.min.filter(x=>x[0]>=t0),gap:H.step*2.5,long:1};
- return{moy:((PA.h[id]||{})[k]||[]).filter(x=>x[0]>=t0),min:null,gap:per==='1h'?300000:900000,manque:!!P.long}}
+function paSeries(id,k,per){const P=FR_PER[per],[t0,t1]=frWin(P),in_=x=>x[0]>=t0&&x[0]<=t1,brut=(PA.h[id]||{})[k]||[];
+ const pk=P.custom?frPk(t0,brut,q=>!!(PA.hl[q]&&PA.hl[q].ids[id]&&PA.hl[q].ids[id][k]&&PA.hl[q].ids[id][k].moy.length)):(P.long?per:''),H=pk&&PA.hl[pk],L=H&&H.ids[id]&&H.ids[id][k];
+ if(L&&L.moy.length)return{moy:L.moy.filter(in_),min:L.min.filter(in_),gap:H.step*2.5,long:1};
+ return{moy:brut.filter(in_),min:null,gap:per==='1h'?300000:P.custom&&t1-t0>3*86400000?7200000:900000,manque:!!P.long||(P.custom&&t0<Date.now()-26*3600000)}}
 function paStats(p){const now=Date.now(),a=PA.h[p.id]||{},tp=(a.tp||[]).filter(x=>x[0]>=now-86400000),db=new Map((a.deb||[]).map(x=>[x[0],x[1]])),s=paSeuil(p);
  let n=0,sum=0,mn=1e9,mx=-1e9,sous=0,prod=0,vol=0;
  for(let i=0;i<tp.length;i++){const[t,v]=tp[i],dt=i<tp.length-1?Math.min(tp[i+1][0]-t,600000):0,d=db.has(t)?db.get(t):null,on=d===null||d>=s.deb;if(!on)continue;
@@ -904,7 +933,7 @@ function paStats(p){const now=Date.now(),a=PA.h[p.id]||{},tp=(a.tp||[]).filter(x
 function paSpark(p){const now=Date.now(),t0=now-86400000,a0=((PA.h[p.id]||{}).tp||[]).filter(x=>x[0]>=t0),k=Math.max(1,Math.ceil(a0.length/200)),a=a0.filter((x,i)=>i%k===0);if(a.length<2)return'';
  let lo=1e9,hi=-1e9;for(const x of a){if(x[1]<lo)lo=x[1];if(x[1]>hi)hi=x[1]}if(hi-lo<1){hi+=.5;lo-=.5}
  return a.map((x,i)=>(i?'L':'M')+((x[0]-t0)/86400000*84).toFixed(1)+','+(2+18*(hi-x[1])/(hi-lo)).toFixed(1)).join('')}
-function paDraw(svg,p,per,big){const W=svg.clientWidth||300,H=svg.clientHeight||150,P=FR_PER[per],now=Date.now(),t0=now-P.ms,s=paSeuil(p),fs=big?12:10.5;
+function paDraw(svg,p,per,big){const W=svg.clientWidth||300,H=svg.clientHeight||150,P=FR_PER[per],[t0,now]=frWin(P),s=paSeuil(p),fs=big?12:10.5;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const ser=['tp','ec','cuve'].map(k=>Object.assign({c:paCh(k)},paSeries(p.id,k,per))).filter(z=>z.moy.length>1),db=paSeries(p.id,'deb',per),st=big?$('frBigStat'):null;
  if(!ser.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="#66737b">Pas de mesure sur cette période</text>`;if(st)st.textContent='';return}
@@ -924,7 +953,7 @@ function paDraw(svg,p,per,big){const W=svg.clientWidth||300,H=svg.clientHeight||
   if(db.moy.length>1)o+=`<path d="${path(db.moy,db.gap,YD)}" fill="none" stroke="#1f7fbf" stroke-width="1.8"/>`;
   let lx=m.l;for(const z of ser){const t=z.c.nom+(z.long?' (moyenne)':'');o+=`<line x1="${lx}" x2="${lx+20}" y1="13" y2="13" stroke="${z.c.col}" stroke-width="2.4"/><text x="${lx+26}" y="17" font-size="12.5" fill="#47545c">${t}</text>`;lx+=36+t.length*6.4}
   if(ser.some(z=>z.min))o+=`<text x="${lx}" y="17" font-size="12.5" fill="#47545c">╍ minimum T° pasto</text>`;
-  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="${(yb-8).toFixed(1)}" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : 24 h affichées</text>`;
+  if(ser.some(z=>z.manque))o+=`<text x="${W-m.r}" y="${(yb-8).toFixed(1)}" text-anchor="end" font-size="12" fill="#a86a00">historique long pas encore reçu : seules les dernières 24 h sont disponibles</text>`;
   svg.__YD=YD}
  svg.innerHTML=o;
  {const hs=[];for(const z of ser){hs.push({nom:z.c.nom,col:z.c.col,p:z.moy,gap:z.gap,Y,fmt:v=>paFmt(v,z.c.k)});if(z.min&&z.c.k==='tp')hs.push({nom:'Minimum T° pasto',col:z.c.col,p:z.min,gap:z.gap,Y,fmt:v=>paFmt(v,'tp')})}
@@ -966,7 +995,7 @@ PA.csv=btn=>{const p=PA.sel;if(!p||!btn)return;const now=Date.now(),a=PA.h[p.id]
  const ok=()=>{btn.textContent='Copié : collez dans Excel'},ko=()=>{btn.textContent='Copie bloquée dans cette vue'};
  try{navigator.clipboard.writeText(L.join('\r\n')).then(ok,ko)}catch(_){ko()}
  setTimeout(()=>{btn.textContent='Copier les données 24 h (CSV)'},2500)};
-PA.openBig=()=>{$('frBig').hidden=false;PA.db=true;PA.bigDraw()};
+PA.openBig=()=>{$('frBig').hidden=false;PA.db=true;PA.bigDraw();frPersoUI()};
 PA.bigDraw=()=>{const b=$('frBig');if(!b||b.hidden||!PA.sel)return;PA.db=false;$('frBigT').textContent=PA.sel.nom+' · courbes';$('frPerL').hidden=false;$('frBigStat').hidden=false;$('frReg').hidden=true;$('frBigS').style.display='';
  paDraw($('frBigS'),PA.sel,FR.per,true)};
 PA.hud=()=>{const L=$('paList');if(!L)return;
@@ -979,7 +1008,7 @@ PA.hud=()=>{const L=$('paList');if(!L)return;
  $('paEtat').textContent=PA.live.size?PA.etat+(PA.live.size<PA_L.length?' · les autres pasteurisateurs ne sont pas encore raccordés':''):'En attente de l’export automatique du PC XP.';
  const sb=$('paSrc');sb.textContent=PA.live.size?'DIRECT':'EN ATTENTE';sb.className='frsrc '+(PA.live.size?'live':'demo');
  if(PA.sel)PA.synUpd();if(PA.db)PA.bigDraw()};
-$('frPer').addEventListener('change',()=>{FR.per=$('frPer').value;PA.db=true;PA.bigDraw()});
+$('frPer').addEventListener('change',()=>{FR.per=$('frPer').value;frPersoUI();PA.db=true;PA.bigDraw()});
 /* plus de valeurs de démonstration : un pasteurisateur non raccordé reste gris « Non raccordé » */
 
 /* ============ OPTIMISATION RENDU 3D ============
