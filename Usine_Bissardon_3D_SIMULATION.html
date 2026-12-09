@@ -127,6 +127,16 @@ canvas#gl.grab{cursor:grabbing}canvas#gl.hit{cursor:pointer}
   .hint{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* bloc maintenance GMAO (panneau Sélection) */
+.gm{margin-top:12px;border-top:2px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.gm h4{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);display:flex;justify-content:space-between;gap:8px}
+.gm h4 small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.gm .kv{grid-template-columns:1fr 1fr}.gm h4{flex-wrap:wrap}
+.gm .kv b{font-family:var(--mono);font-size:17px;font-weight:500}.gm .kv b.bad{color:var(--st-fault)}.gm .kv b.warn{color:var(--st-warn)}.gm .kv b.ok{color:var(--st-run)}
+.gm .an{display:grid;gap:3px;font-size:13px}.gm .an div{padding:4px 7px;border-left:3px solid var(--st,var(--ink-3));background:#fff}
+.gm table{width:100%;border-collapse:collapse;font-size:12.5px}.gm td{padding:4px 3px;border-top:1px solid var(--line);vertical-align:top}
+.gm td.d{font-family:var(--mono);white-space:nowrap;color:var(--ink-2)}.gm .ty{display:inline-block;font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:#fff;background:var(--st)}
+.gm .eqs{font-size:12px;color:var(--ink-3)}.gm .sm{font-size:11.5px;color:var(--ink-3)}
 /* infobulle des courbes (survol souris) */
 .chtip{position:fixed;z-index:20;pointer-events:none;background:rgba(29,39,45,.95);color:#f1f3f4;font-size:13px;line-height:1.35;padding:6px 9px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
 .chtip b{display:block;font-family:var(--mono);font-weight:500;font-size:12px;color:#c9d3d8;margin-bottom:2px}
@@ -173,8 +183,8 @@ svg.frch,#frBigS{cursor:crosshair}
     <div class="card" id="detail"></div>
     <div class="sect" id="synT">Synoptique</div>
     <div class="card"><div class="syn" id="syn"></div></div>
-    <div class="sect">Journal des interventions</div>
-    <div class="card"><div id="log"><span class="note">Pas encore relié à la GMAO : aucune intervention affichée.</span></div></div>
+    <div class="sect">Journal des interventions · GMAO</div>
+    <div class="card"><div id="log"><span class="note">En attente de la synthèse GMAO (publiée chaque nuit après la collecte de 22 h).</span></div></div>
   </aside>
 </div>
 
@@ -588,10 +598,10 @@ function frConnect(){const c=FR.cfg;if(!c||!c.hote)return;
   try{cli=mqtt.connect('wss://'+c.hote+':'+(c.port||8084)+'/mqtt',{username:c.user,password:c.mdp,reconnectPeriod:15000,connectTimeout:12000,clientId:'usine3d-'+Math.random().toString(16).slice(2,10)})}
   catch(_){FR.etat='Connexion impossible';FR.dirty=true;return}
   FR.cli=cli;
-  cli.on('connect',()=>{FR.etat='Connecté, en attente de Gen32…';FR.dirty=true;cli.subscribe([c.topic||'bissardon/gen32/etat',c.topicH||'bissardon/gen32/histo','bissardon/gen32/histo_long','bissardon/pasto/etat','bissardon/pasto/histo','bissardon/pasto/histo_long'])});
+  cli.on('connect',()=>{FR.etat='Connecté, en attente de Gen32…';FR.dirty=true;cli.subscribe([c.topic||'bissardon/gen32/etat',c.topicH||'bissardon/gen32/histo','bissardon/gen32/histo_long','bissardon/pasto/etat','bissardon/pasto/histo','bissardon/pasto/histo_long','bissardon/gmao/synthese'])});
   cli.on('error',()=>{FR.etat=FR.mode==='live'?'Erreur de liaison, nouvelle tentative…':'Connexion bloquée dans cette vue : utilisez la « Version directe »';FR.dirty=true});
   cli.on('offline',()=>{if(FR.mode==='live'){FR.etat='Hors ligne, reconnexion…';FR.dirty=true}});
-  cli.on('message',(tp,msg)=>{let d;try{d=JSON.parse(new TextDecoder().decode(msg))}catch(_){return}if(String(tp).indexOf('bissardon/pasto/')===0){PA.msg(String(tp),d);return}
+  cli.on('message',(tp,msg)=>{let d;try{d=JSON.parse(new TextDecoder().decode(msg))}catch(_){return}if(String(tp).indexOf('bissardon/gmao/')===0){GM.msg(d);return}if(String(tp).indexOf('bissardon/pasto/')===0){PA.msg(String(tp),d);return}
     if(d&&d.long)frLong(d);else if(d&&d.t0&&d.v)frHisto(d);else if(d&&d.points)frLive(d)})}
 /* statistiques et courbe */
 function frStats(f,s){const now=Date.now(),p=(FR.h[f.s1]||[]).filter(x=>x[0]>=now-86400000&&!frHS(x[1]));if(!p.length)return null;
@@ -856,6 +866,70 @@ FR.render3=()=>{const f=FR.sel,d=$('detail');if(!FR.dirty&&d.dataset.fr===f.id)r
   $('frBigB').onclick=()=>FR.openBig('courbe');$('frRegB').onclick=()=>FR.openBig('reg');
   frDraw($('frCh'),f,false)};
 
+
+/* ============ MAINTENANCE GMAO (G'ma) : curatif / préventif par machine ============
+   Source : dépôt gmao-powerbi -> synthese_3d.py (chaque nuit après la collecte) -> MQTT bissardon/gmao/synthese (retenu).
+   Correspondance machine 3D -> équipements G'ma : à valider / compléter (noms exacts de la GMAO). */
+const GM_MAP={
+ 'GL.pal':['Dépaletiseur GL'],
+ 'GL.rem':['Rinceuse GL','Remplisseuse GL','Sertisseuse GL','Embouteilleuse GL','Mano GL','Convoyeur embouteilleuse GL'],
+ 'GP':['Tunnel de refroidissement PL GL'],
+ 'GL.emb':['Etiquetteuse GL'],'GL.jet':['Jet d\'encre cartons GL'],
+ 'GL.ape':['Encaisseuse GL','Scotcheuse GL','Convoyeur GL emballage','Convoyeur fin de ligne droit GL','Convoyeur fin de ligne Courbe GL'],
+ 'PL.pal':['Dépaletiseur PL'],
+ 'PL.rem':['Rinceuse PL','Remplisseuse PL','Sertisseuse PL','Embouteilleuse PL','Mano PL','Convoyeur PL'],
+ 'PL.emb':['Etiqueteuse PL','Scotcheuse PL','Convoyeur PL embalage'],'PL.jet':['Jet d\'encre cartons PL'],
+ 'TJ.pal':['Dépallétisseur TO jus'],
+ 'TJ.rem':['Rinceuse T.O jus','Embouteilleuse TO jus','Mano TO jus','Convoyeur TO'],
+ 'TJ.cap':['Capsuleur TO jus'],'TO':['Tunnel de refroidissement TO'],
+ 'LTO':['Etiqueteuse TO'],'JTO':['Jet d\'encre cartons TO'],'ATO':['Encaisseuse TO','Scotcheuse TO','Convoyeur TO embalage'],
+ 'TP.pal':[],'TP.rem':['Rinceuse TO purée','Doseuse TO purée','Mano TO purée','Convoyeur réserve TO purée'],'TP.cap':['Capsuleur TO purée'],
+ 'PA.GL':['Pasto GL'],'PA.PL':['Pasto PL'],'PA.TJ':['Pasto TO jus'],'PA.TP':['Pasto TO purée','Pasteurisateur BIB.TO purée'],
+ 'FR.pos':['Chambre froide','frigo'],'FR.neg':['congel','groupes congel']};
+const GM={doc:null,ts:'',idx:null};
+const gmN=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+GM.msg=d=>{if(!d||!d.eq)return;GM.doc=d;GM.ts=d.ts||String(Date.now());GM.idx=new Map(Object.keys(d.eq).map(k=>[gmN(k),k]));gmJournal()};
+/* journal des interventions (colonne de droite) : dernières DI curatives de toute l'usine */
+function gmJournal(){const L=$('log');if(!L||!GM.doc)return;
+  const a=[].concat(...Object.entries(GM.doc.eq).map(([n,e])=>e.di.filter(d=>!/pr[ée]ventif/i.test(d.type)).map(d=>Object.assign({eq:n},d)))).sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(+y.id)-(+x.id)).slice(0,10);
+  const fin=new Set(['SOLDEE','REALISEE']);
+  L.innerHTML=a.length?a.map(d=>`<div class="ev"><time>${gmD(d.date)}</time><span class="st" style="--st:var(${fin.has(d.etat)?'--st-run':'--st-fault'})">${fin.has(d.etat)?'Soldée':'Ouverte'}</span><span class="m"><b>DI ${gmEsc(d.id)}</b> ${gmEsc(d.eq)} : ${gmEsc(d.txt||d.type)}</span></div>`).join(''):'<span class="note">Aucune DI curative depuis le '+gmD(GM.doc.debut)+'.</span>'}
+function gmKey(m){if(!m)return'';if(['GP','TO','LTO','ATO','JTO'].includes(m.id))return m.id;return(m.lines&&m.lines[0]?m.lines[0].id:'')+'.'+m.id}
+const gmEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gmD=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4):'—';
+const gmH=v=>(Math.round(v*10)/10).toLocaleString('fr-FR')+' h';
+function gmHtml(key){
+  const names=GM_MAP[key];
+  let h=`<h4>Maintenance · GMAO <small>${GM.doc?'données du '+gmD((GM.doc.collecte||GM.doc.ts).slice(0,10))+' '+(GM.doc.collecte||GM.doc.ts).slice(11,16):''}</small></h4>`;
+  if(!names)return h+'<div class="note">Cette machine n\'est pas encore reliée à un équipement de la GMAO.</div>';
+  if(!names.length)return h+'<div class="note">Aucun équipement correspondant dans la GMAO G\'ma.</div>';
+  if(!GM.doc)return h+'<div class="note">En attente de la synthèse GMAO (publiée chaque nuit après la collecte de 22 h).</div><div class="eqs">Équipements G\'ma : '+names.map(gmEsc).join(' · ')+'</div>';
+  const found=names.map(n=>{const k=GM.idx.get(gmN(n));return k?{n:k,e:GM.doc.eq[k]}:{n,e:null}}),E=found.filter(x=>x.e).map(x=>x.e),multi=names.length>1;
+  const sum=f=>E.reduce((a,e)=>a+(f(e)||0),0),C={n90:sum(e=>e.cur.n90),n30:sum(e=>e.cur.n30),n:sum(e=>e.cur.n),ar90:sum(e=>e.cur.arret90_h),ar:sum(e=>e.cur.arret_h),ouv:sum(e=>e.cur.ouvertes)},
+    P={f90:sum(e=>e.prev.faits90),r90:sum(e=>e.prev.retard90),f:sum(e=>e.prev.faits),r:sum(e=>e.prev.retard)},du=P.f90+P.r90,tx=du?Math.round(100*P.f90/du):null;
+  h+=`<div class="kv k4"><div><span>CURATIF 90 J</span><b class="${C.n90>=3?'bad':C.n90?'warn':'ok'}">${C.n90}</b></div><div><span>ARRÊT 90 J</span><b>${gmH(C.ar90)}</b></div><div><span>DI OUVERTES</span><b class="${C.ouv?'warn':''}">${C.ouv}</b></div><div><span>DEPUIS ${gmD(GM.doc.debut)}</span><b>${C.n}</b></div></div>`;
+  h+=`<div class="kv k4"><div><span>PRÉVENTIF FAIT 90 J</span><b class="ok">${P.f90}</b></div><div><span>EN RETARD</span><b class="${P.r?'bad':'ok'}">${P.r}</b></div><div><span>TAUX PRÉV. 90 J</span><b class="${tx===null?'':tx>=90?'ok':tx>=70?'warn':'bad'}">${tx===null?'—':tx+' %'}</b></div><div><span>DERNIER PRÉV.</span><b>${gmD(E.map(e=>e.prev.dernier).sort().pop())}</b></div></div>`;
+  // analyse automatique
+  const an=[],retards=[].concat(...found.filter(x=>x.e).map(x=>x.e.prev.retards.map(r=>Object.assign({eq:x.n},r)))).sort((a,b)=>a.date<b.date?-1:1);
+  const rec=found.filter(x=>x.e&&x.e.cur.n90>=2).sort((a,b)=>b.e.cur.n90-a.e.cur.n90);
+  if(rec.length)an.push(['--st-fault',`Pannes récurrentes : ${rec.map(x=>x.n+' ('+x.e.cur.n90+' en 90 j, '+gmH(x.e.cur.arret90_h)+' d\'arrêt)').join(' · ')}. À traiter : analyse de cause et renfort du préventif.`]);
+  const sansPrev=found.filter(x=>x.e&&x.e.cur.n90>0&&!x.e.prev.faits90&&!x.e.prev.prochains.length);
+  if(sansPrev.length)an.push(['--st-warn',`Pannes sans plan préventif : ${sansPrev.map(x=>x.n).join(', ')}. Créer une tâche préventive dans G'ma.`]);
+  if(P.r)an.push(['--st-fault',`${P.r} préventif${P.r>1?'s':''} en retard${retards.length?' (le plus ancien prévu le '+gmD(retards[0].date)+' : '+gmEsc(retards[0].tache||retards[0].eq)+')':''}.`]);
+  if(C.ouv)an.push(['--st-warn',`${C.ouv} demande${C.ouv>1?'s':''} curative${C.ouv>1?'s':''} non soldée${C.ouv>1?'s':''}.`]);
+  if(!an.length)an.push(['--st-run',C.n90||P.f90?'Préventif à jour, pas de panne récurrente sur 90 jours.':'Aucune intervention enregistrée sur 90 jours.']);
+  h+='<div class="an">'+an.map(([c,t])=>`<div style="--st:var(${c})">${t}</div>`).join('')+'</div>';
+  // dernières interventions
+  const di=[].concat(...found.filter(x=>x.e).map(x=>x.e.di.map(d=>Object.assign({eq:x.n},d)))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(+b.id)-(+a.id)).slice(0,8);
+  h+='<h4>Dernières interventions</h4>'+(di.length?'<table>'+di.map(d=>{const pv=/pr[ée]ventif/i.test(d.type);
+    return `<tr><td class="d">${gmD(d.date)}</td><td><span class="ty" style="--st:var(${pv?'--st-tech':'--st-fault'})">${pv?'PRÉV.':'CURATIF'}</span> <span class="sm">${gmEsc(d.type)} · ${gmEsc(d.etat)} · DI ${gmEsc(d.id)}</span><br>${gmEsc(d.txt||d.tache||'—')}${multi?'<br><span class="sm">'+gmEsc(d.eq)+'</span>':''}<br><span class="sm">${gmEsc(d.tech||'')}${d.arret_h?' · arrêt '+gmH(d.arret_h):''}${d.mo_h?' · MO '+gmH(d.mo_h):''}</span></td></tr>`}).join('')+'</table>':'<div class="note">Aucune intervention depuis le '+gmD(GM.doc.debut)+'.</div>');
+  const pr=[].concat(...found.filter(x=>x.e).map(x=>x.e.prev.prochains.map(p=>Object.assign({eq:x.n},p)))).sort((a,b)=>a.date<b.date?-1:1).slice(0,4);
+  if(pr.length)h+='<h4>Prochains préventifs</h4><table>'+pr.map(p=>`<tr><td class="d">${gmD(p.date)}</td><td>${gmEsc(p.tache||'—')}${multi?'<br><span class="sm">'+gmEsc(p.eq)+'</span>':''}</td></tr>`).join('')+'</table>';
+  const miss=found.filter(x=>!x.e).map(x=>x.n);
+  h+='<div class="eqs">Équipements G\'ma : '+found.map(x=>gmEsc(x.n)+(x.e&&x.e.code?' ('+gmEsc(x.e.code)+')':'')).join(' · ')+(miss.length?'<br>Sans intervention depuis le '+gmD(GM.doc.debut)+' : '+miss.map(gmEsc).join(', '):'')+'</div>';
+  return h}
+function gmEnsure(key){const d=$('detail');if(!d)return;let b=d.querySelector('#gmBox');const k=key+'|'+GM.ts;if(b&&b.dataset.k===k)return;
+  if(!b){b=document.createElement('div');b.id='gmBox';b.className='gm';d.append(b)}b.dataset.k=k;b.innerHTML=gmHtml(key)}
 
 /* ============ SURVOL DES COURBES : heure et valeur de chaque courbe sous la souris ============ */
 const chTip=(()=>{const d=document.createElement('div');d.className='chtip';d.hidden=true;document.body.append(d);return d})();
@@ -1959,11 +2033,12 @@ function buildSyn(){
 }
 function select(m,l){FR.sel=null;PA.sel=null;document.querySelector('.app').classList.remove('nosel');selected=m;synL=l||(m.lines.includes(synL)?synL:m.lines[0]);buildSyn();window.__placeSel&&window.__placeSel();renderDetail()}
 function renderDetail(){
-  if(PA.sel){PA.render();return}
-  if(FR.sel){FR.render3();return}
-  const m=selected,d=$('detail'),k=m.nom+'|'+mSt(m);if(d.dataset.k===k&&!d.dataset.fr&&!d.dataset.pa)return;d.dataset.k=k;delete d.dataset.fr;delete d.dataset.pa;
+  if(PA.sel){PA.render();gmEnsure('PA.'+PA.sel.id);return}
+  if(FR.sel){FR.render3();gmEnsure(/^n/.test(FR.sel.id)?'FR.neg':'FR.pos');return}
+  const m=selected,d=$('detail'),k=m.nom+'|'+mSt(m);if(!(d.dataset.k===k&&!d.dataset.fr&&!d.dataset.pa)){d.dataset.k=k;delete d.dataset.fr;delete d.dataset.pa;
   d.innerHTML=`<div class="row"><span class="t">${m.nom}</span>${pill(mSt(m))}</div><div class="sub">${m.lines.map(q=>q.nom).join(' · ')}</div>
-  <div class="note">Pas encore de données machine : l'état, les passages et les arrêts s'afficheront après raccordement des compteurs.</div>`;
+  <div class="note">Compteurs non raccordés : état, passages et arrêts en direct à venir.</div>`}
+  gmEnsure(gmKey(m));
 }
 const mmss=s=>{s=Math.round(s);return String(Math.floor(s/60)).padStart(2,'0')+' min '+String(s%60).padStart(2,'0')+' s'};
 const hhmm=d=>d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
